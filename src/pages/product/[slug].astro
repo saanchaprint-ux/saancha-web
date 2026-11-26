@@ -24,15 +24,20 @@ const out = !(p.stock>0);
 const wa = site.whatsapp;
 const msg = encodeURIComponent(`Hi, I want to enquire about ${p.name} (SKU: ${p.base_sku}).`);
 
-// price as a clean number (Google rejects empty/0 price in Offer)
-const priceNum = Number(p.price) > 0 ? Number(p.price) : null;
+// price as a clean number (Google rejects empty/0 price in Offer).
+// Fall back to the lowest bulk tier so a product with a bulk price still ranks.
+const bulkMin = bulk.map(t=>Number(t.price)).filter(n=>n>0).sort((a,b)=>a-b)[0];
+const priceNum = Number(p.price) > 0 ? Number(p.price) : (bulkMin || null);
 // priceValidUntil — Google likes a future date
 const validUntil = new Date(Date.now() + 365*864e5).toISOString().slice(0,10);
 const metaDesc = (p.description && p.description.length>50)
   ? p.description
   : `${p.name} — premium silicone ${p.category} mould by Saancha, Delhi. Clean release, crisp detail, no minimum order.${p.dimensions?(' Size: '+p.dimensions+'.'):''}`;
 
-const jsonld = {
+// Google requires offers/review/aggregateRating on a Product. If a product has
+// NO price at all, emit no Product schema (avoids a rich-results validation error)
+// rather than a broken Product. It returns automatically once a price is set.
+const jsonld = priceNum ? {
   "@context":"https://schema.org","@type":"Product",
   "name":p.name, "sku":p.base_sku,
   "mpn":p.base_sku,
@@ -40,17 +45,15 @@ const jsonld = {
   ...(imgs.length?{"image":imgs.map(i=>i.url)}:{}),
   "description": metaDesc,
   "category":p.category,
-  ...(priceNum ? {
-    "offers":{"@type":"Offer",
-      "price": priceNum,
-      "priceCurrency":"INR",
-      "priceValidUntil": validUntil,
-      "availability": out?"https://schema.org/PreOrder":"https://schema.org/InStock",
-      "itemCondition":"https://schema.org/NewCondition",
-      "url":`${site.domain}/product/${p.slug}`,
-      "seller":{"@type":"Organization","name":"Saancha"}}
-  } : {})
-};
+  "offers":{"@type":"Offer",
+    "price": priceNum,
+    "priceCurrency":"INR",
+    "priceValidUntil": validUntil,
+    "availability": out?"https://schema.org/PreOrder":"https://schema.org/InStock",
+    "itemCondition":"https://schema.org/NewCondition",
+    "url":`${site.domain}/product/${p.slug}`,
+    "seller":{"@id":`${site.domain}/#organization`}}
+} : null;
 ---
 {/* SEO: ensure a 120-160 char meta description even if product desc is short */}
 <Base title={`${p.name} — ${p.category} mould | Saancha`} description={`${p.name} — premium silicone ${p.category} mould by Saancha, Delhi. Clean release, crisp detail, no minimum order. ${p.dimensions?('Size: '+p.dimensions+'. '):''}Enquire for bulk pricing.`.slice(0,158)} ogImage={imgs[0]?.url} jsonld={jsonld}>

@@ -4,11 +4,23 @@ import { site } from '../data/site.js';
 import { supabaseAdmin, isAdmin } from '../lib/admin.js';
 const {
   title = `${site.name} — Casting Molds, Made in ${site.city}`,
-  description = `${site.name} designs and manufactures casting molds in Delhi — candles, soap, resin, concrete. No minimum order, 5–7 day turnaround.`,
+  description: rawDescription = `${site.name} designs and manufactures casting molds in Delhi — candles, soap, resin, concrete. No minimum order, 5–7 day turnaround.`,
   ogImage = '',
   jsonld = null,
   robots = null,
 } = Astro.props;
+// ── SEO safety net: keep every page's meta description in the 120–160 char
+// sweet spot (fixes "meta description too short / too long" site-wide). ──
+let description = rawDescription;
+{
+  let d = (rawDescription || '').trim();
+  if (d.length > 160) {
+    d = d.slice(0, 157).replace(/\s+\S*$/, '').trimEnd() + '…';
+  } else if (d && d.length < 120) {
+    d = (d + ' Custom & ready-made silicone casting moulds, made in Delhi — no minimum order.').slice(0, 160).trimEnd();
+  }
+  description = d;
+}
 const studioPreview = Astro.url.searchParams.get('studio') === '1' && isAdmin(Astro.cookies);
 const cmsPage = Astro.url.pathname === '/' ? '/' : Astro.url.pathname.replace(/\/$/, '');
 let visualEdits = [];
@@ -18,6 +30,34 @@ try {
 } catch {}
 const canonical = new URL(Astro.url.pathname, site.domain).href;
 const privatePath = /^\/(admin(?:\/|$)|api(?:\/|$)|account(?:\/|$)|login\/?$|logout\/?$|signup\/?$|forgot\/?$|reset\/?$)/.test(Astro.url.pathname);
+
+// ── Site-wide Organization schema (complete, on every public page) ──
+// Fixes "Organization schema missing or incomplete". Social links (sameAs)
+// are admin-editable from Settings; logo + contact make the schema complete.
+let orgSameAs = [];
+try {
+  const { data } = await supabaseAdmin().from('settings').select('key,value')
+    .in('key', ['social_facebook','social_youtube','social_linkedin','social_instagram','social_twitter']);
+  orgSameAs = (data || []).map(r => (r.value || '').trim()).filter(u => /^https?:\/\//.test(u));
+} catch {}
+const orgSchema = {
+  "@context": "https://schema.org",
+  "@type": ["Organization", "LocalBusiness"],
+  "@id": `${site.domain}/#organization`,
+  "name": site.name,
+  "legalName": site.name,
+  "url": site.domain,
+  "logo": { "@type": "ImageObject", "url": `${site.domain}/logo.png`, "width": 512, "height": 512 },
+  "image": `${site.domain}/logo.png`,
+  "description": "Saancha designs and manufactures custom and ready-made silicone casting moulds in Delhi — for candles, soap, resin and concrete. No minimum order.",
+  "slogan": site.tagline,
+  "email": site.email,
+  "address": { "@type": "PostalAddress", "addressLocality": "Delhi", "addressRegion": "Delhi", "addressCountry": "IN" },
+  "areaServed": "IN",
+  "contactPoint": { "@type": "ContactPoint", "contactType": "sales", "email": site.email, "areaServed": "IN", "availableLanguage": ["en", "hi"] },
+  ...(orgSameAs.length ? { "sameAs": orgSameAs } : {})
+};
+const safeOrgJson = JSON.stringify(orgSchema).replace(/</g, '\\u003c');
 const robotsValue = robots ?? (privatePath ? 'noindex, nofollow, noarchive' : 'index, follow, max-image-preview:large');
 // These IDs belong to the owner and must be added in Vercel's environment settings.
 const gscVerification = import.meta.env.GOOGLE_SITE_VERIFICATION || '';
@@ -56,6 +96,7 @@ const safeJsonld = jsonld ? JSON.stringify(jsonld).replace(/</g,'\\u003c') : '';
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+  {!privatePath && <script type="application/ld+json" set:html={safeOrgJson} />}
   {jsonld && <script type="application/ld+json" set:html={safeJsonld} />}
   {gaMeasurementId && !privatePath && <script is:inline async src={`https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(gaMeasurementId)}`}></script>}
   {gaMeasurementId && !privatePath && <script is:inline set:html={`

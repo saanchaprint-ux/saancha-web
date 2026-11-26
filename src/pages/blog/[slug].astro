@@ -39,14 +39,31 @@ const sh = {
   whatsapp:`https://wa.me/?text=${encodeURIComponent(post.title+' '+url)}`,
 };
 
+// ── SEO: title ≤60 chars, meta description 110–160 chars ──
+const brandedTitle = `${post.title} | Saancha`;
+const metaTitle = brandedTitle.length <= 60
+  ? brandedTitle
+  : (post.title.length <= 60 ? post.title : post.title.slice(0,57).replace(/\s+\S*$/,'').trimEnd() + '…');
+let metaDesc = (post.excerpt || post.title || '').trim();
+if (metaDesc.length > 160) {
+  metaDesc = metaDesc.slice(0,157).replace(/\s+\S*$/,'').trimEnd() + '…';
+} else if (metaDesc.length < 110) {
+  metaDesc = (metaDesc + ' Expert mould guides from the Saancha workshop in Delhi.').slice(0,160).trimEnd();
+}
+
 const jsonld = {
   "@context":"https://schema.org","@type":"BlogPosting",
-  "headline":post.title,"datePublished":post.published_at,
+  "headline":post.title,
+  "description":metaDesc,
+  "datePublished":post.published_at,
+  "dateModified":post.updated_at||post.published_at,
   "author":{"@type":"Organization","name":post.author||"Saancha"},
-  "image":post.cover_url||undefined,"mainEntityOfPage":url
+  "publisher":{"@id":`${site.domain}/#organization`},
+  "image":post.cover_url||`${site.domain}/logo.png`,
+  "mainEntityOfPage":url
 };
 ---
-<Base title={`${post.title} | Saancha`} description={post.excerpt || post.title} ogImage={post.cover_url} jsonld={jsonld}>
+<Base title={metaTitle} description={metaDesc} ogImage={post.cover_url} jsonld={jsonld}>
   <Nav slot="nav" />
   <article class="bp">
     <div class="wrap bp-head">
