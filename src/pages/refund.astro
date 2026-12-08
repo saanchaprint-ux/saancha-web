@@ -1,0 +1,57 @@
+---
+import Base from '../layouts/Base.astro';
+import Nav from '../components/Nav.astro';
+import Footer from '../components/Footer.astro';
+import { site } from '../data/site.js';
+const updated = 'December 2026';
+---
+<Base title="Refund & Cancellation Policy — Saancha" description="Saancha's refund, return and cancellation policy for silicone casting moulds: damaged items, custom orders and how refunds are processed.">
+  <Nav slot="nav" />
+  <main class="legal">
+    <div class="wrap">
+      <span class="kicker mono">Last updated: {updated}</span>
+      <h1>Refund &amp; Cancellation Policy</h1>
+      <p class="rev mono">Draft for review. Please have this checked by a legal professional before relying on it.</p>
+
+      <p>We want you to be happy with your {site.name} moulds. This policy explains cancellations, returns and refunds.</p>
+
+      <h2>Cancellations</h2>
+      <ul>
+        <li><b>Ready-made items</b> — you can cancel before the order is dispatched. Email <b>{site.email}</b> with your order number.</li>
+        <li><b>Custom moulds</b> — can be cancelled only before production starts, as they are made to your specification.</li>
+      </ul>
+
+      <h2>Returns</h2>
+      <ul>
+        <li>Ready-made items can be returned within <b>7 days</b> of delivery if unused and in original condition.</li>
+        <li>Custom-made items cannot be returned unless they are defective or not as described.</li>
+        <li>To start a return, email <b>{site.email}</b> with your order number and photos.</li>
+      </ul>
+
+      <h2>Damaged or wrong items</h2>
+      <p>If your item arrives damaged, defective or incorrect, tell us within <b>48 hours</b> of delivery with photos. We will replace it or refund you in full, including any return shipping for our error.</p>
+
+      <h2>Refunds</h2>
+      <p>Approved refunds are made to your original payment method through Razorpay. Once approved, refunds usually reach your account within <b>5–7 business days</b>, depending on your bank.</p>
+
+      <h2>Contact</h2>
+      <p>For any refund or cancellation request, email <b>{site.email}</b> with your order number.</p>
+
+      <p class="foot mono">See also our <a href="/privacy">Privacy</a>, <a href="/terms">Terms</a> and <a href="/shipping">Shipping</a> policies.</p>
+    </div>
+  </main>
+  <Footer slot="footer" />
+
+  <style>
+    .legal{padding:120px 0 90px}
+    .legal .kicker{opacity:.55;letter-spacing:.1em;text-transform:uppercase;font-size:12px}
+    .legal h1{font-size:clamp(30px,5vw,48px);margin:8px 0 10px}
+    .legal .rev{opacity:.6;font-size:12px;border-left:2px solid var(--amber,#c8963e);padding-left:12px;margin:0 0 28px}
+    .legal h2{font-size:20px;margin:30px 0 10px}
+    .legal p,.legal li{line-height:1.7;opacity:.9;max-width:62ch}
+    .legal ul{padding-left:20px}
+    .legal li{margin-bottom:8px}
+    .legal a{color:var(--amber,#c8963e)}
+    .legal .foot{margin-top:36px;opacity:.6;font-size:13px}
+  </style>
+</Base>

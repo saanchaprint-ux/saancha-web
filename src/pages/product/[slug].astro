@@ -99,10 +99,36 @@ const jsonld = priceNum ? {
 
           {p.description && <p class="pdp-desc">{p.description}</p>}
 
-          <div class="pdp-cta">
-            <a href={`https://wa.me/${wa}?text=${msg}`} target="_blank" rel="noopener" class="btn" data-mag data-cur="CHAT">Enquire on WhatsApp</a>
-            <a href="/custom-moulds" class="btn ghost" data-mag>Need custom?</a>
-          </div>
+          {Number(p.price) > 0 ? (
+            <div class="pdp-buy">
+              <div class="pdp-qtywrap">
+                <span class="mono">Qty</span>
+                <span class="pdp-qty">
+                  <button type="button" id="qtyDec" aria-label="Less">&minus;</button>
+                  <input id="pdpQty" type="number" min="1" max="999" value="1" />
+                  <button type="button" id="qtyInc" aria-label="More">+</button>
+                </span>
+              </div>
+              <div class="pdp-cta">
+                <button type="button" class="btn" data-mag data-cur="ADD"
+                  data-add-to-cart data-qty-from="#pdpQty"
+                  data-slug={p.slug} data-name={p.name} data-sku={p.base_sku}
+                  data-price={p.price} data-img={imgs[0]?.url||''} data-delivery={p.delivery_charge||0}>Add to cart</button>
+                <button type="button" class="btn ghost" data-mag data-cur="BUY"
+                  data-buy-now data-qty-from="#pdpQty"
+                  data-slug={p.slug} data-name={p.name} data-sku={p.base_sku}
+                  data-price={p.price} data-img={imgs[0]?.url||''} data-delivery={p.delivery_charge||0}>Buy now</button>
+              </div>
+              <div class="pdp-cta pdp-cta-sec">
+                <a href={`https://wa.me/${wa}?text=${msg}`} target="_blank" rel="noopener" class="pdp-enq mono" data-cur="CHAT">or enquire on WhatsApp</a>
+              </div>
+            </div>
+          ) : (
+            <div class="pdp-cta">
+              <a href={`https://wa.me/${wa}?text=${msg}`} target="_blank" rel="noopener" class="btn" data-mag data-cur="CHAT">Enquire on WhatsApp</a>
+              <a href="/custom-moulds" class="btn ghost" data-mag>Need custom?</a>
+            </div>
+          )}
           <p class="pdp-trust mono">No minimum order · 5–7 day turnaround · Made in Delhi</p>
         </div>
       </div>
@@ -110,8 +136,28 @@ const jsonld = priceNum ? {
   </main>
   <Footer slot="footer" />
 
+  <style>
+    .pdp-buy{margin-top:22px}
+    .pdp-qtywrap{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+    .pdp-qty{display:inline-flex;align-items:center;border:1px solid rgba(128,128,128,.4);border-radius:9px;overflow:hidden}
+    .pdp-qty button{width:38px;height:40px;border:0;background:rgba(128,128,128,.12);cursor:pointer;font-size:18px;color:inherit}
+    .pdp-qty input{width:56px;height:40px;border:0;background:transparent;color:inherit;text-align:center;font-size:15px;-moz-appearance:textfield}
+    .pdp-qty input::-webkit-outer-spin-button,.pdp-qty input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+    .pdp-cta{display:flex;gap:12px;flex-wrap:wrap}
+    .pdp-cta .btn{cursor:pointer}
+    .pdp-cta-sec{margin-top:12px}
+    .pdp-enq{opacity:.75;text-decoration:underline;font-size:13px}
+    .pdp-enq:hover{opacity:1}
+  </style>
+
   <script is:inline>
     (function(){
+      const q=document.getElementById('pdpQty');
+      const clamp=v=>Math.max(1,Math.min(999,parseInt(v)||1));
+      const dec=document.getElementById('qtyDec'), inc=document.getElementById('qtyInc');
+      if(q){ if(dec)dec.onclick=()=>q.value=clamp(q.value)-1<1?1:clamp(q.value)-1;
+             if(inc)inc.onclick=()=>q.value=clamp(q.value)+1;
+             q.addEventListener('change',()=>q.value=clamp(q.value)); }
       const main=document.getElementById('pdpMain');
       const zoom=document.getElementById('pdpZoom');
       document.querySelectorAll('.pdp-thumb').forEach(t=>{

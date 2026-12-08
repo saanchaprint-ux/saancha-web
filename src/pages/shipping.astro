@@ -1,0 +1,53 @@
+---
+import Base from '../layouts/Base.astro';
+import Nav from '../components/Nav.astro';
+import Footer from '../components/Footer.astro';
+import { site } from '../data/site.js';
+const updated = 'December 2026';
+---
+<Base title="Shipping & Delivery Policy — Saancha" description="How Saancha ships silicone casting moulds across India: production time, dispatch, delivery estimates, charges and tracking. Made in Delhi.">
+  <Nav slot="nav" />
+  <main class="legal">
+    <div class="wrap">
+      <span class="kicker mono">Last updated: {updated}</span>
+      <h1>Shipping &amp; Delivery Policy</h1>
+      <p class="rev mono">Draft for review. Please have this checked by a legal professional before relying on it.</p>
+
+      <p>We make and ship from {site.city}, across India.</p>
+
+      <h2>Production time</h2>
+      <p>Ready-made items are usually dispatched within <b>2–4 business days</b>. Custom moulds typically take <b>5–7 business days</b> to make before dispatch; we will tell you if a design needs longer.</p>
+
+      <h2>Delivery time</h2>
+      <p>After dispatch, delivery usually takes <b>3–7 business days</b> depending on your location. Remote areas may take longer.</p>
+
+      <h2>Delivery charges</h2>
+      <p>Delivery charges, where they apply, depend on the item and are shown clearly at checkout before you pay. Some items may ship free.</p>
+
+      <h2>Tracking</h2>
+      <p>Once your order ships, we will share tracking details by email where available.</p>
+
+      <h2>Delays</h2>
+      <p>We are not responsible for delays caused by the courier, weather, or circumstances beyond our control, but we will help you follow up.</p>
+
+      <h2>Contact</h2>
+      <p>For any delivery question, email <b>{site.email}</b> with your order number.</p>
+
+      <p class="foot mono">See also our <a href="/privacy">Privacy</a>, <a href="/terms">Terms</a> and <a href="/refund">Refund & Cancellation</a> policies.</p>
+    </div>
+  </main>
+  <Footer slot="footer" />
+
+  <style>
+    .legal{padding:120px 0 90px}
+    .legal .kicker{opacity:.55;letter-spacing:.1em;text-transform:uppercase;font-size:12px}
+    .legal h1{font-size:clamp(30px,5vw,48px);margin:8px 0 10px}
+    .legal .rev{opacity:.6;font-size:12px;border-left:2px solid var(--amber,#c8963e);padding-left:12px;margin:0 0 28px}
+    .legal h2{font-size:20px;margin:30px 0 10px}
+    .legal p,.legal li{line-height:1.7;opacity:.9;max-width:62ch}
+    .legal ul{padding-left:20px}
+    .legal li{margin-bottom:8px}
+    .legal a{color:var(--amber,#c8963e)}
+    .legal .foot{margin-top:36px;opacity:.6;font-size:13px}
+  </style>
+</Base>

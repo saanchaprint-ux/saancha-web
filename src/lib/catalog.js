@@ -3,6 +3,13 @@ import { supabaseAdmin } from './admin.js';
 // Storefront products — published only, newest first.
 // mrp is optional: if the column doesn't exist yet, we retry without it so the shop never breaks.
 const BASE = 'id,name,slug,description,image_url,images,category,base_sku,price,stock,created_at';
+// optional columns that may not exist on older databases; we drop them if the query fails
+const FIELD_SETS = [
+  BASE + ',mrp,delivery_charge',
+  BASE + ',delivery_charge',
+  BASE + ',mrp',
+  BASE,
+];
 
 export async function publishedProducts(limit) {
   const run = async (fields) => {
@@ -15,13 +22,13 @@ export async function publishedProducts(limit) {
     return q;
   };
   try {
-    // try with mrp first
-    let { data, error } = await run(BASE + ',mrp');
-    if (error) {
-      // likely mrp column missing — retry without it
-      ({ data, error } = await run(BASE));
-      if (error) throw error;
+    let data = null, lastErr = null;
+    for (const fields of FIELD_SETS) {
+      const res = await run(fields);
+      if (!res.error) { data = res.data; lastErr = null; break; }
+      lastErr = res.error; // likely a missing optional column — try a smaller set
     }
+    if (lastErr) throw lastErr;
     return { products: data || [], error: false };
   } catch (error) {
     console.error('[catalog] Unable to load published products:', error);

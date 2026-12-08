@@ -1,0 +1,67 @@
+---
+import Base from '../layouts/Base.astro';
+import Nav from '../components/Nav.astro';
+import Footer from '../components/Footer.astro';
+import { site } from '../data/site.js';
+const updated = 'December 2026';
+---
+<Base title="Terms & Conditions — Saancha" description="The terms for using the Saancha website and buying silicone casting moulds online. Orders, pricing, payment and liability, made in Delhi.">
+  <Nav slot="nav" />
+  <main class="legal">
+    <div class="wrap">
+      <span class="kicker mono">Last updated: {updated}</span>
+      <h1>Terms &amp; Conditions</h1>
+      <p class="rev mono">Draft for review. Please have this checked by a legal professional before relying on it.</p>
+
+      <p>These terms govern your use of <b>{site.domain.replace('https://','')}</b> and any order you place with {site.name}, {site.city}. By using the site or placing an order, you agree to them.</p>
+
+      <h2>Products</h2>
+      <p>We make custom and ready-made silicone casting moulds. Handmade and cast items may vary slightly in colour, finish and dimensions from the photos. Product images are indicative.</p>
+
+      <h2>Pricing & payment</h2>
+      <ul>
+        <li>All prices are in Indian Rupees (₹) and are inclusive of GST unless stated otherwise.</li>
+        <li>Delivery charges, where they apply, are shown at checkout before you pay.</li>
+        <li>Payments are processed securely by Razorpay. We do not store your payment details.</li>
+        <li>We may correct an obvious pricing error and will contact you before charging if a correction is needed.</li>
+      </ul>
+
+      <h2>Orders</h2>
+      <p>An order is confirmed once payment is successful and you receive a confirmation. We may decline or cancel an order (for example, if an item is unavailable or a price was clearly wrong), and in that case we refund any amount paid.</p>
+
+      <h2>Custom orders</h2>
+      <p>Custom moulds are made to your specification. Once production has started, custom items cannot be cancelled or returned unless they are defective. Please confirm your design carefully.</p>
+
+      <h2>Delivery</h2>
+      <p>See our <a href="/shipping">Shipping Policy</a> for timelines and areas served.</p>
+
+      <h2>Returns & refunds</h2>
+      <p>See our <a href="/refund">Refund & Cancellation Policy</a>.</p>
+
+      <h2>Intellectual property</h2>
+      <p>The site, its content and the {site.name} name and logo are ours. Please do not copy or reuse them without permission.</p>
+
+      <h2>Liability</h2>
+      <p>Our products are tools for casting. You are responsible for using them safely and following good practice for the material you cast (wax, soap, resin, concrete). To the extent allowed by law, our liability for any order is limited to the amount you paid for it.</p>
+
+      <h2>Contact</h2>
+      <p>Questions about these terms? Email <b>{site.email}</b>.</p>
+
+      <p class="foot mono">See also our <a href="/privacy">Privacy</a>, <a href="/refund">Refund & Cancellation</a> and <a href="/shipping">Shipping</a> policies.</p>
+    </div>
+  </main>
+  <Footer slot="footer" />
+
+  <style>
+    .legal{padding:120px 0 90px}
+    .legal .kicker{opacity:.55;letter-spacing:.1em;text-transform:uppercase;font-size:12px}
+    .legal h1{font-size:clamp(30px,5vw,48px);margin:8px 0 10px}
+    .legal .rev{opacity:.6;font-size:12px;border-left:2px solid var(--amber,#c8963e);padding-left:12px;margin:0 0 28px}
+    .legal h2{font-size:20px;margin:30px 0 10px}
+    .legal p,.legal li{line-height:1.7;opacity:.9;max-width:62ch}
+    .legal ul{padding-left:20px}
+    .legal li{margin-bottom:8px}
+    .legal a{color:var(--amber,#c8963e)}
+    .legal .foot{margin-top:36px;opacity:.6;font-size:13px}
+  </style>
+</Base>

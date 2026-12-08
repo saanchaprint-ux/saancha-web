@@ -26,10 +26,22 @@ if (Astro.request.method === 'POST') {
     const { error } = await sb.from('settings').upsert(rows);
     notice = error ? ('Error: ' + error.message) : 'Promo saved. (Live site may take a moment / redeploy to refresh.)';
   }
+  if (action === 'store') {
+    const pct = Number(form.get('gst_percent')) ;
+    const rows = [
+      { key:'gst_percent', value: (Number.isFinite(pct) && pct>=0 ? pct : 18).toString() },
+      { key:'gstin', value: form.get('gstin')?.toString().trim() },
+      { key:'company_name', value: form.get('company_name')?.toString().trim() },
+      { key:'company_address', value: form.get('company_address')?.toString().trim() },
+      { key:'company_state', value: form.get('company_state')?.toString().trim() },
+    ];
+    const { error } = await sb.from('settings').upsert(rows);
+    notice = error ? ('Error: ' + error.message) : 'Store & GST details saved.';
+  }
 }
 
 const { data } = await sb.from('settings').select('key,value')
-  .in('key', ['promo_enabled','promo_text','promo_cta','promo_url']);
+  .in('key', ['promo_enabled','promo_text','promo_cta','promo_url','social_facebook','social_youtube','social_linkedin','social_instagram','social_twitter','gst_percent','gstin','company_name','company_address','company_state']);
 const m = Object.fromEntries((data||[]).map(r => [r.key, r.value]));
 ---
 <Base title="Admin — Promo — Saancha">
@@ -73,6 +85,20 @@ const m = Object.fromEntries((data||[]).map(r => [r.key, r.value]));
           <label>LinkedIn <input name="social_linkedin" value={m.social_linkedin||''} placeholder="https://linkedin.com/company/..."></label>
           <label>Twitter / X <input name="social_twitter" value={m.social_twitter||''} placeholder="https://x.com/..."></label>
           <button class="btn" type="submit">Save social links</button>
+        </form>
+      </section>
+
+      <section class="admin-card">
+        <h2>Store &amp; GST (for invoices)</h2>
+        <p class="pricenote" style="margin-top:0;margin-bottom:16px">Ye details customer ke GST invoice pe chapegi. GSTIN khaali chhoda to invoice me nahi dikhega. Prices GST-inclusive maani jaati hain.</p>
+        <form method="POST" class="admin-form">
+          <input type="hidden" name="action" value="store">
+          <label>GST % <input name="gst_percent" type="number" min="0" step="0.01" value={m.gst_percent||'18'}></label>
+          <label>GSTIN <input name="gstin" value={m.gstin||''} placeholder="e.g. 07ABCDE1234F1Z5"></label>
+          <label>Company name (on invoice) <input name="company_name" value={m.company_name||'Saancha'}></label>
+          <label>Company address <input name="company_address" value={m.company_address||'Delhi, India'}></label>
+          <label>Company state (for CGST/SGST vs IGST) <input name="company_state" value={m.company_state||'Delhi'}></label>
+          <button class="btn" type="submit">Save store &amp; GST details</button>
         </form>
       </section>
     </div>

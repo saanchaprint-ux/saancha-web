@@ -1,10 +1,15 @@
 // Capture a WhatsApp-click lead. Public insert (anon), fire-and-forget.
 import { createClient } from '@supabase/supabase-js';
+import { rateLimit, clientIp } from '../../lib/ratelimit.js';
 
 export const prerender = false;
 
 export async function POST({ request }) {
   try {
+    // rate limit: 20 lead posts / minute / IP (spam protection; fail-open)
+    const rl = await rateLimit('lead', clientIp(request), 20, 60);
+    if (!rl.ok) return new Response(JSON.stringify({ ok:false }), { status:200 });
+
     const body = await request.json().catch(()=> ({}));
     const sb = createClient(
       import.meta.env.PUBLIC_SUPABASE_URL,

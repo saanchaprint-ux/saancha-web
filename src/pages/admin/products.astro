@@ -75,8 +75,9 @@ if (Astro.request.method==='POST') {
 
   const row={name, slug, category:str(f,'category'), base_sku:sku, description:str(f,'description'), dimensions:str(f,'dimensions')||null,
     image_url: built[0]?.url || '', images: built, bulk_tiers:bulk,
-    price:Number(str(f,'price')||0), stock:Number(str(f,'stock')||0), status:str(f,'status'), sort:Number(str(f,'sort')||100), updated_at:new Date().toISOString()};
-  if (!row.name || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(row.slug) || !/^[A-Z0-9_-]+$/.test(row.base_sku) || !categories.includes(row.category) || !['draft','published','archived'].includes(row.status) || !Number.isInteger(row.stock) || row.stock<0 || !Number.isFinite(row.price) || row.price<0) notice='Error: Invalid product fields.';
+    price:Number(str(f,'price')||0), stock:Number(str(f,'stock')||0), delivery_charge:Number(str(f,'delivery')||0),
+    status:str(f,'status'), sort:Number(str(f,'sort')||100), updated_at:new Date().toISOString()};
+  if (!row.name || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(row.slug) || !/^[A-Z0-9_-]+$/.test(row.base_sku) || !categories.includes(row.category) || !['draft','published','archived'].includes(row.status) || !Number.isInteger(row.stock) || row.stock<0 || !Number.isFinite(row.price) || row.price<0 || !Number.isFinite(row.delivery_charge) || row.delivery_charge<0) notice='Error: Invalid product fields.';
   else { if(id && existing) { await sb.from('cms_revisions').insert({entity:'product',entity_id:id,snapshot:existing}); }
    const {error}=id ? await sb.from('cms_products').update(row).eq('id',id) : await sb.from('cms_products').insert(row);
    notice=error?'Error: '+error.message:'Product saved.'; }
@@ -119,7 +120,7 @@ const edit=(products||[]).find(p=>p.id===Astro.url.searchParams.get('edit'));
    <p class="mono" style="color:var(--fg-45)">Drag tiles to reorder. Khaali slot = purani photo rahegi. Alt khaali = auto (product naam se).</p>
  </div>
 
- <div class="ag"><label>Single price (₹)<input type="number" min="0" step="0.01" name="price" required value={edit?.price??0}/></label><label>Stock<input type="number" min="0" step="1" name="stock" required value={edit?.stock??0}/></label><label>Sort<input type="number" name="sort" value={edit?.sort??100}/></label></div>
+ <div class="ag"><label>Single price (₹, GST incl.)<input type="number" min="0" step="0.01" name="price" required value={edit?.price??0}/></label><label>Delivery charge (₹)<input type="number" min="0" step="0.01" name="delivery" placeholder="0 = free" value={edit?.delivery_charge??0}/></label><label>Stock<input type="number" min="0" step="1" name="stock" required value={edit?.stock??0}/></label><label>Sort<input type="number" name="sort" value={edit?.sort??100}/></label></div>
 
  <div class="bulk-tiers">
    <label style="margin-bottom:8px;display:block">Bulk pricing (per unit at quantity) — up to 5 tiers, flexible</label>

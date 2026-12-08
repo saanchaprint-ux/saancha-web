@@ -52,10 +52,15 @@ if (Astro.request.method === 'POST') {
             </button>
           </div>
         </div>
+        <p class="consent">By creating an account you agree to our <a href="/terms">Terms</a> and <a href="/privacy">Privacy Policy</a>.</p>
         <button class="btn" type="submit">Create account</button>
       </form>
       <p class="alt">Already have an account? <a href="/login">Log in</a></p>
     </div>
   </main>
   <Footer slot="footer" />
+  <style>
+    .consent{font-size:12px;opacity:.65;margin:0 0 14px;line-height:1.5}
+    .consent a{color:var(--amber,#c8963e)}
+  </style>
 </Base>

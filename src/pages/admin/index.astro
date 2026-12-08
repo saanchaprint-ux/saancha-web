@@ -43,7 +43,12 @@ const { data: users } = await sb.auth.admin.listUsers();
 const customers = (users?.users || []).map(u => ({ id: u.id, email: u.email }));
 const { data: orders } = await sb.from('orders').select('*').order('created_at', { ascending: false }).limit(50);
 const list = orders || [];
-const statuses = ['pending','in-production','shipped','delivered'];
+const statuses = ['pending','confirmed','in-production','shipped','delivered','cancelled'];
+const inr = (n)=> '₹'+Number(n||0).toLocaleString('en-IN');
+const itemsText = (o)=>{
+  if (Array.isArray(o.items) && o.items.length) return o.items.map(i=>`${i.name} ×${i.qty}`).join(', ');
+  return o.item || '—';
+};
 ---
 <Base title="Admin dashboard — Saancha">
   <main class="admin">
@@ -94,10 +99,23 @@ const statuses = ['pending','in-production','shipped','delivered'];
         <div class="atable">
           {list.map(o => {
             const cust = customers.find(c => c.id === o.user_id);
+            const who = o.email || cust?.email || (o.user_id ? o.user_id.slice(0,8) : 'guest');
+            const amount = o.total != null ? inr(o.total) : (o.amount != null ? inr(o.amount) : '—');
+            const paid = o.payment_status === 'paid';
+            const ship = [o.ship_name, o.ship_city, o.ship_pincode].filter(Boolean).join(', ');
             return (
               <div class="arow">
-                <div><b>{o.order_no || o.id.slice(0,8)}</b><span>{cust?.email || o.user_id?.slice(0,8)}</span></div>
-                <div><b>{o.item}</b><span>{o.material} · qty {o.quantity} · {o.amount ? '₹'+o.amount : '—'}</span></div>
+                <div>
+                  <b>{o.order_no || o.id.slice(0,8)}</b>
+                  <span>{who}{o.phone ? ' · '+o.phone : ''}</span>
+                  {o.payment_status && <span class="mono" style={`color:${paid?'#3fa06a':'#c89b3e'}`}>{paid?'PAID':o.payment_status.toUpperCase()}</span>}
+                </div>
+                <div>
+                  <b>{itemsText(o)}</b>
+                  <span>{o.material ? o.material+' · ' : ''}{amount}{o.delivery ? ' (incl. '+inr(o.delivery)+' delivery)' : ''}</span>
+                  {ship && <span class="mono">{ship}</span>}
+                  {paid && o.razorpay_payment_id && o.order_no && <a class="mono" href={`/invoice/${encodeURIComponent(o.order_no)}?p=${encodeURIComponent(o.razorpay_payment_id)}`} target="_blank" rel="noopener" style="color:#e9a65e">Invoice ↗</a>}
+                </div>
                 <form method="POST" class="astatus">
                   <input type="hidden" name="action" value="status">
                   <input type="hidden" name="id" value={o.id}>

@@ -58,7 +58,10 @@ const { data: addresses } = await sb.from('addresses').select('*').eq('user_id',
 
 const name = profile?.full_name || user.email;
 const list = orders || [], qlist = quotes || [], alist = addresses || [];
-const oStatusColor = { pending:'#E6A15C','in-production':'#8FA98C', shipped:'#5FD189', delivered:'#5FD189' };
+const oStatusColor = { pending:'#E6A15C', confirmed:'#8FA98C','in-production':'#8FA98C', shipped:'#5FD189', delivered:'#5FD189', cancelled:'#c0564e' };
+const inr = (n)=> '₹'+Number(n||0).toLocaleString('en-IN');
+const orderItems = (o)=> Array.isArray(o.items)&&o.items.length ? o.items.map(i=>`${i.name} ×${i.qty}`).join(', ') : (o.item||'—');
+const reorderText = (o)=> Array.isArray(o.items)&&o.items.length ? o.items.map(i=>i.name).join(', ') : (o.item||'my order');
 const qStatusColor = { 'submitted':'#E6A15C','under-review':'#E6A15C','quote-ready':'#5FD189','approved':'#5FD189','in-production':'#8FA98C','completed':'#5FD189' };
 ---
 <Base title="My account — Saancha" description="Your Saancha account.">
@@ -96,10 +99,13 @@ const qStatusColor = { 'submitted':'#E6A15C','under-review':'#E6A15C','quote-rea
             {list.map(o => (
               <div class="orow commerce-order">
                 <div class="ocol"><span class="mono">Order</span><b>{o.order_no || o.id.slice(0,8)}</b></div>
-                <div class="ocol"><span class="mono">Item</span><b>{o.item}</b><span class="meta">{o.material} · Qty {o.quantity}</span></div>
-                <div class="ocol"><span class="mono">Amount</span><b>{o.amount ? '₹'+o.amount : '—'}</b></div>
+                <div class="ocol"><span class="mono">Item</span><b>{orderItems(o)}</b><span class="meta">{o.material ? o.material+' · ' : ''}{o.payment_status==='paid' ? 'Paid' : (o.payment_status||'')}</span></div>
+                <div class="ocol"><span class="mono">Amount</span><b>{o.total!=null ? inr(o.total) : (o.amount!=null ? inr(o.amount) : '—')}</b></div>
                 <div class="ocol"><span class="mono">Status</span><span class="badge" style={`color:${oStatusColor[o.status]||'#E6A15C'};border-color:${oStatusColor[o.status]||'#E6A15C'}`}>{o.status}</span></div>
-                <div class="ocol"><a class="reorder" href={`https://wa.me/${wa}?text=${encodeURIComponent('Hi, I want to reorder: '+o.item)}`} target="_blank" rel="noopener">Reorder →</a></div>
+                <div class="ocol">
+                  {o.payment_status==='paid' && o.order_no && <a class="reorder" href={`/invoice/${encodeURIComponent(o.order_no)}`} target="_blank" rel="noopener">Invoice →</a>}
+                  <a class="reorder" href={`https://wa.me/${wa}?text=${encodeURIComponent('Hi, I want to reorder: '+reorderText(o))}`} target="_blank" rel="noopener">Reorder →</a>
+                </div>
               </div>
             ))}
           </div>
@@ -172,6 +178,12 @@ const qStatusColor = { 'submitted':'#E6A15C','under-review':'#E6A15C','quote-rea
           </form>
           <p class="pricenote">Password badalna hai? <a href="/forgot" style="color:var(--amber)">Reset it here</a>.</p>
         </div>
+        <div class="admin-card danger-card" style="max-width:600px;margin-top:20px">
+          <h2>Delete account</h2>
+          <p class="pricenote">Isse tumhara account aur personal data hamesha ke liye hat jaayega. Order records tax ke liye rakhe jaate hain par personal details hata di jaati hain. Ye undo nahi ho sakta.</p>
+          <button type="button" id="delAcc" class="mini-btn danger">Delete my account</button>
+          <p id="delMsg" class="pricenote" hidden></p>
+        </div>
       </section>
       </div></div>
     </div>
@@ -189,6 +201,18 @@ const qStatusColor = { 'submitted':'#E6A15C','under-review':'#E6A15C','quote-rea
       }
       tabs.forEach(t=>t.addEventListener('click',()=>show(t.dataset.tab)));
       const h=location.hash.replace('#',''); if(h && document.querySelector(`.at[data-tab="${h}"]`)) show(h);
+
+      const del=document.getElementById('delAcc'), dmsg=document.getElementById('delMsg');
+      if(del) del.addEventListener('click', async ()=>{
+        if(!confirm('Delete your account and personal data permanently? This cannot be undone.')) return;
+        del.disabled=true; del.textContent='Deleting…';
+        try{
+          const r=await fetch('/api/delete-account',{method:'POST'});
+          const d=await r.json();
+          if(r.ok && d.ok){ try{localStorage.removeItem('saancha_addr');}catch(e){} location.href='/?deleted=1'; }
+          else throw new Error(d.error||'Could not delete.');
+        }catch(e){ dmsg.textContent=e.message||'Could not delete account.'; dmsg.hidden=false; del.disabled=false; del.textContent='Delete my account'; }
+      });
     })();
   </script>
 </Base>

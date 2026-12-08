@@ -37,10 +37,21 @@ const inr = (n)=> '₹'+Number(n).toLocaleString('en-IN');
               {hasMrp && <s class="mrp">{inr(p.mrp)}</s>}
               <small>Ready-made</small>
             </span>
-            <a class="enq" href={`/product/${p.slug}`}>View →</a>
+            {Number(p.price) > 0
+              ? <button type="button" class="enq pg-add" data-add-to-cart
+                  data-slug={p.slug} data-name={p.name} data-sku={p.base_sku}
+                  data-price={p.price}
+                  data-img={(Array.isArray(p.images)&&p.images[0]) ? (typeof p.images[0]==='string'?p.images[0]:p.images[0]?.url) : (p.image_url||'')}
+                  data-delivery={p.delivery_charge||0}>Add +</button>
+              : <a class="enq" href={`/product/${p.slug}`}>View →</a>}
           </div>
         </div>
       </article>
     );
   })}
 </div>
+
+<style>
+  .pg-add{cursor:pointer;border:1px solid currentColor;background:transparent;color:inherit;font:inherit;padding:4px 12px;border-radius:7px;transition:.2s}
+  .pg-add:hover{background:var(--amber,#c8963e);border-color:var(--amber,#c8963e);color:#111}
+</style>

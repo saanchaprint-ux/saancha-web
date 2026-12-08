@@ -1,0 +1,70 @@
+---
+import Base from '../layouts/Base.astro';
+import Nav from '../components/Nav.astro';
+import Footer from '../components/Footer.astro';
+import { site } from '../data/site.js';
+const updated = 'December 2026';
+---
+<Base title="Privacy Policy — Saancha" description="How Saancha collects, uses and protects your personal data when you shop for silicone casting moulds. Your rights under India's data protection law.">
+  <Nav slot="nav" />
+  <main class="legal">
+    <div class="wrap">
+      <span class="kicker mono">Last updated: {updated}</span>
+      <h1>Privacy Policy</h1>
+      <p class="rev mono">Draft for review. Please have this checked by a legal professional before relying on it.</p>
+
+      <p>{site.name} ("we", "us") makes custom and ready-made silicone casting moulds in {site.city}. This policy explains what personal data we collect when you use <b>{site.domain.replace('https://','')}</b>, why, and your choices.</p>
+
+      <h2>What we collect</h2>
+      <ul>
+        <li><b>Account details</b> — your name, email and password (password is stored securely by our login provider; we never see it).</li>
+        <li><b>Order & delivery details</b> — name, email, phone and shipping address you enter at checkout.</li>
+        <li><b>Payment details</b> — handled entirely by our payment gateway (Razorpay). We do not store your card or UPI details; we only receive a payment confirmation and reference id.</li>
+        <li><b>Enquiry details</b> — anything you send us by form or WhatsApp.</li>
+        <li><b>Basic usage data</b> — pages visited and approximate device type, via privacy-friendly analytics, to improve the site.</li>
+      </ul>
+
+      <h2>Why we use it</h2>
+      <ul>
+        <li>To process and deliver your orders and issue your GST invoice.</li>
+        <li>To respond to your enquiries and provide support.</li>
+        <li>To keep the website secure and working.</li>
+      </ul>
+      <p>We do not sell your personal data.</p>
+
+      <h2>Who we share it with</h2>
+      <p>Only the service providers we need to run the store: our hosting and database provider, our payment gateway (Razorpay), our email provider, and our courier partner for delivery. They process your data only to provide their service.</p>
+
+      <h2>How long we keep it</h2>
+      <p>We keep order and invoice records for as long as the law requires (for example, tax records). Account data is kept until you ask us to delete it.</p>
+
+      <h2>Your rights</h2>
+      <p>You can ask to see, correct or delete your personal data. If you have an account, you can delete it yourself from your account page. For anything else, email us at <b>{site.email}</b> and we will act on your request.</p>
+
+      <h2>Children</h2>
+      <p>This is a business-to-consumer store for adults. It is not directed at children under 18, and we do not knowingly collect their data.</p>
+
+      <h2>Security</h2>
+      <p>We use reasonable safeguards — encryption in transit, access controls and a secured database — to protect your data. No method is 100% secure, but we take this seriously.</p>
+
+      <h2>Grievances</h2>
+      <p>For any privacy question or complaint, contact us at <b>{site.email}</b>. We will respond within a reasonable time.</p>
+
+      <p class="foot mono">See also our <a href="/terms">Terms</a>, <a href="/refund">Refund & Cancellation</a> and <a href="/shipping">Shipping</a> policies.</p>
+    </div>
+  </main>
+  <Footer slot="footer" />
+
+  <style>
+    .legal{padding:120px 0 90px}
+    .legal .kicker{opacity:.55;letter-spacing:.1em;text-transform:uppercase;font-size:12px}
+    .legal h1{font-size:clamp(30px,5vw,48px);margin:8px 0 10px}
+    .legal .rev{opacity:.6;font-size:12px;border-left:2px solid var(--amber,#c8963e);padding-left:12px;margin:0 0 28px}
+    .legal h2{font-size:20px;margin:30px 0 10px}
+    .legal p,.legal li{line-height:1.7;opacity:.9;max-width:62ch}
+    .legal ul{padding-left:20px}
+    .legal li{margin-bottom:8px}
+    .legal a{color:var(--amber,#c8963e)}
+    .legal .foot{margin-top:36px;opacity:.6;font-size:13px}
+  </style>
+</Base>
