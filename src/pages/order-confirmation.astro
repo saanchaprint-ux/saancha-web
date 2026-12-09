@@ -43,6 +43,25 @@ import Footer from '../components/Footer.astro';
       let last=null; try{ last = JSON.parse(sessionStorage.getItem('saancha_last_order')||'null'); }catch(e){}
       try{ if(window.SaanchaCart) window.SaanchaCart.clear(); }catch(e){}
 
+      // GA4 purchase event (once per order)
+      try{
+        if(last && last.orderNo && typeof window.gtag==='function'){
+          var done = sessionStorage.getItem('saancha_purchase_sent');
+          if(done !== last.orderNo){
+            var b = last.breakdown||{};
+            window.gtag('event','purchase',{
+              transaction_id: last.orderNo,
+              value: Number(b.total)||0,
+              shipping: Number(b.delivery)||0,
+              tax: Number(b.gst)||0,
+              currency: 'INR',
+              items: (last.items||[]).map(function(i){return {item_id:i.slug,item_name:i.name,price:Number(i.price)||0,quantity:i.qty};})
+            });
+            sessionStorage.setItem('saancha_purchase_sent', last.orderNo);
+          }
+        }
+      }catch(e){}
+
       if(orderNo){ document.getElementById('ocSub').textContent = 'Thank you! Your order '+orderNo+' is confirmed. A confirmation has been emailed to you.'; }
 
       if(last && last.orderNo){

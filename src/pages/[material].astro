@@ -16,7 +16,7 @@ const content = await loadContent();
 const heroText = cc(content, `${material}_hero`, c.hero);
 const ledeText = cc(content, `${material}_lede`, c.lede);
 let managedProducts = null;
-try { const {data,error}=await supabaseAdmin().from('cms_products').select('name,description,image_url,price,base_sku,stock').eq('category',material).eq('status','published').order('sort'); if(error) console.error('[material catalog]',error.message); else managedProducts=(data||[]).map(p=>({name:p.name,meta:p.description,price:`₹${Number(p.price).toLocaleString('en-IN')}`,img:p.image_url||c.heroPoster,sku:p.base_sku,stock:p.stock})); } catch(e) {console.error('[material catalog]',e)}
+try { const {data,error}=await supabaseAdmin().from('cms_products').select('name,slug,description,image_url,price,delivery_charge,base_sku,stock').eq('category',material).eq('status','published').order('sort'); if(error) console.error('[material catalog]',error.message); else managedProducts=(data||[]).map(p=>({name:p.name,slug:p.slug,meta:p.description,price:`₹${Number(p.price).toLocaleString('en-IN')}`,priceNum:Number(p.price)||0,delivery:Number(p.delivery_charge)||0,img:p.image_url||c.heroPoster,sku:p.base_sku,stock:p.stock})); } catch(e) {console.error('[material catalog]',e)}
 const displayedProducts = managedProducts ?? c.products;
 const wa = site.whatsapp;
 const slug = material;
@@ -95,13 +95,22 @@ const customSlug = c.label.toLowerCase().replace(/ & /g,'-').replace(/ /g,'-');
       <div class="pgrid">
         {displayedProducts.map(p => (
           <article class="pcard">
-            <div class="shot"><span class="tag2">{p.stock === undefined ? "Ready-made" : p.stock > 0 ? "In stock" : "On request"}</span><img src={p.img} alt={`${p.name} ${c.label} mold`} loading="lazy" /></div>
+            <div class="shot">
+              <span class="tag2">{p.stock === undefined ? "Ready-made" : p.stock > 0 ? "In stock" : "On request"}</span>
+              {p.slug
+                ? <a href={`/product/${p.slug}`} aria-label={p.name}><img src={p.img} alt={`${p.name} ${c.label} mould`} loading="lazy" /></a>
+                : <img src={p.img} alt={`${p.name} ${c.label} mould`} loading="lazy" />}
+            </div>
             <div class="b">
-              <h3>{p.name}</h3><span class="meta">{p.meta}</span>
+              {p.slug ? <h3><a href={`/product/${p.slug}`} class="pcard-link">{p.name}</a></h3> : <h3>{p.name}</h3>}
+              <span class="meta">{p.meta}</span>
               <div class="row">
                 <span class="price">{p.price}<small>Fixed · ready-made</small></span>
-                <a class="enq" href={`https://wa.me/${wa}?text=${encodeURIComponent(`Hi, I'm interested in the ${p.name}${p.sku ? ` (SKU: ${p.sku})` : ``} (${c.label}) ready-made mold.`)}`} target="_blank" rel="noopener">Order &rarr;</a>
+                {p.slug && p.priceNum > 0
+                  ? <button type="button" class="enq pcard-add" data-add-to-cart data-slug={p.slug} data-name={p.name} data-sku={p.sku} data-price={p.priceNum} data-img={p.img} data-delivery={p.delivery}>Add +</button>
+                  : <a class="enq" href={`https://wa.me/${wa}?text=${encodeURIComponent(`Hi, I'm interested in the ${p.name}${p.sku ? ` (SKU: ${p.sku})` : ``} (${c.label}) ready-made mold.`)}`} target="_blank" rel="noopener">Order &rarr;</a>}
               </div>
+              {p.slug && <a class="pcard-view" href={`/product/${p.slug}`}>View details &rarr;</a>}
             </div>
           </article>
         ))}
@@ -149,4 +158,13 @@ const customSlug = c.label.toLowerCase().replace(/ & /g,'-').replace(/ /g,'-');
   </section>
 
   <Footer slot="footer" />
+
+  <style>
+    .pcard-link{color:inherit;text-decoration:none}
+    .pcard-link:hover{color:var(--amber,#c8963e)}
+    .pcard-add{cursor:pointer;border:1px solid currentColor;background:transparent;color:inherit;font:inherit;padding:4px 12px;border-radius:7px;transition:.2s}
+    .pcard-add:hover{background:var(--amber,#c8963e);border-color:var(--amber,#c8963e);color:#111}
+    .pcard-view{display:inline-block;margin-top:10px;font-size:13px;color:var(--amber,#c8963e);text-decoration:none}
+    .pcard-view:hover{text-decoration:underline}
+  </style>
 </Base>

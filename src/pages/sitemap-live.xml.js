@@ -12,6 +12,7 @@ export async function GET() {
     { loc: `${SITE}/shop`, pri: '0.9', freq: 'weekly' },
     { loc: `${SITE}/custom-moulds`, pri: '0.9', freq: 'monthly' },
     { loc: `${SITE}/blog`, pri: '0.7', freq: 'weekly' },
+    { loc: `${SITE}/faq`, pri: '0.6', freq: 'monthly' },
     { loc: `${SITE}/candles`, pri: '0.8', freq: 'monthly' },
     { loc: `${SITE}/soap`, pri: '0.8', freq: 'monthly' },
     { loc: `${SITE}/concrete`, pri: '0.8', freq: 'monthly' },

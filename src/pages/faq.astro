@@ -1,0 +1,82 @@
+---
+import Base from '../layouts/Base.astro';
+import Nav from '../components/Nav.astro';
+import Footer from '../components/Footer.astro';
+import { site } from '../data/site.js';
+
+// Plain-text Q&A. Written clearly so AI assistants and Google can quote it directly.
+const faqs = [
+  { q: "What does Saancha make?",
+    a: "Saancha designs and manufactures custom and ready-made silicone casting moulds in Delhi, India. We make moulds for candles, soap, resin and concrete, and ship across India." },
+  { q: "Is there a minimum order quantity?",
+    a: "No. There is no minimum order. You can buy a single ready-made mould, or order one custom mould made to your design." },
+  { q: "How much do the moulds cost?",
+    a: "Ready-made moulds have clear fixed prices listed on the shop page. Custom moulds are priced per design based on size and complexity; you get a quote before you pay. All prices are in Indian Rupees and include GST." },
+  { q: "Can you make a custom mould from my own design?",
+    a: "Yes. Share your product, sketch or 3D file and we build a custom silicone mould around it. Custom moulds usually take 5 to 7 working days to make before dispatch." },
+  { q: "What materials can I cast in these moulds?",
+    a: "Our silicone moulds work for candle wax, cold-process and melt-and-pour soap, epoxy and UV resin, and concrete or cement (planters, coasters, trays, diyas and homeware). Food and cosmetic grade options are available for soap and bath products." },
+  { q: "How long does a silicone mould last?",
+    a: "A well-cared-for silicone mould gives hundreds of clean pulls. Detail stays crisp pull after pull because every ridge and edge of the master transfers into the cavity." },
+  { q: "Do you ship across India?",
+    a: "Yes, we ship pan-India from Delhi. Ready-made items usually dispatch in 2 to 4 working days; delivery then takes about 3 to 7 working days depending on your location." },
+  { q: "How do I pay, and do I get a GST invoice?",
+    a: "You can pay online by UPI, card or net banking through Razorpay at checkout. Every order comes with a proper GST tax invoice." },
+  { q: "Silicone moulds vs 3D-printed moulds, which do I need?",
+    a: "3D printing is how we make the master or pattern; the silicone mould is cast from it. You cast your product in the flexible silicone mould because it releases detailed shapes cleanly and lasts for many pulls, where a rigid 3D-printed mould would crack or stick." },
+  { q: "Where is Saancha based?",
+    a: "Saancha is based in Delhi, India. For any question you can email us at " + site.email + "." },
+];
+
+const faqSchema = {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": faqs.map(f => ({
+    "@type": "Question",
+    "name": f.q,
+    "acceptedAnswer": { "@type": "Answer", "text": f.a },
+  })),
+};
+---
+<Base title="Silicone Mould FAQ — Saancha, Delhi" description="Common questions about Saancha silicone casting moulds: materials, minimum order, prices, custom orders, turnaround, shipping across India, payment and GST invoice." jsonld={faqSchema}>
+  <Nav slot="nav" />
+  <main class="faq">
+    <div class="wrap">
+      <span class="kicker mono">Help</span>
+      <h1>Frequently asked questions</h1>
+      <p class="faq-lede">Silicone casting moulds for candles, soap, resin and concrete, made in {site.city}. Here is what customers ask most.</p>
+
+      <div class="faq-list">
+        {faqs.map(f => (
+          <details class="faq-item">
+            <summary>{f.q}</summary>
+            <p>{f.a}</p>
+          </details>
+        ))}
+      </div>
+
+      <div class="faq-cta">
+        <p>Still have a question?</p>
+        <a href={`mailto:${site.email}`} class="btn ghost">Email us</a>
+        <a href="/custom-moulds" class="btn">Request a custom mould</a>
+      </div>
+    </div>
+  </main>
+  <Footer slot="footer" />
+
+  <style>
+    .faq{padding:120px 0 90px}
+    .faq .kicker{opacity:.55;letter-spacing:.1em;text-transform:uppercase;font-size:12px}
+    .faq h1{font-size:clamp(30px,5vw,48px);margin:8px 0 12px}
+    .faq-lede{opacity:.8;max-width:60ch;margin:0 0 32px;line-height:1.7}
+    .faq-list{max-width:760px}
+    .faq-item{border-bottom:1px solid rgba(128,128,128,.22);padding:4px 0}
+    .faq-item summary{cursor:pointer;padding:18px 0;font-size:17px;font-weight:600;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:16px}
+    .faq-item summary::-webkit-details-marker{display:none}
+    .faq-item summary::after{content:'+';font-size:22px;opacity:.5;transition:.2s}
+    .faq-item[open] summary::after{transform:rotate(45deg)}
+    .faq-item p{margin:0 0 18px;line-height:1.75;opacity:.85;max-width:62ch}
+    .faq-cta{margin-top:44px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+    .faq-cta p{margin:0;opacity:.8;width:100%}
+  </style>
+</Base>

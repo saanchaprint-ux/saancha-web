@@ -29,8 +29,8 @@ const VID = {
 export const materialsContent = {
   candles: {
     label: "Candles",
-    seoTitle: "Candle Moulds — Silicone Candle Moulds India | Saancha",
-    seoDesc: "Custom and ready-made silicone candle moulds, made in Delhi. Pillars, tapers, fluted shapes. No minimum order, 5–7 day turnaround, fixed shelf prices.",
+    seoTitle: "Silicone Candle Moulds Online in India | Saancha",
+    seoDesc: "Buy silicone candle moulds online in India, made in Delhi. Pillars, tapers and fluted shapes, no minimum order, fixed prices and GST invoice. Ships pan-India.",
     heroVideo: video("candles-hero.mp4", VID.candleHero),
     heroPoster: asset("candle.png", IMG.candle),
     hero: "Silicone candle moulds, cast to your shape.",
@@ -63,8 +63,8 @@ export const materialsContent = {
 
   soap: {
     label: "Soap & bath",
-    seoTitle: "Soap Moulds — Silicone Soap Moulds India | Saancha",
-    seoDesc: "Custom and ready-made silicone soap and bath moulds, made in Delhi. Faceted bars, embeds, bath bombs. Food- and cosmetic-grade options, no minimum order.",
+    seoTitle: "Silicone Soap & Bath Moulds, No MOQ | Saancha",
+    seoDesc: "Buy silicone soap and bath moulds online in India, made in Delhi. Faceted bars, embeds and bath bombs, food and cosmetic grade, no minimum order. Ships pan-India.",
     heroVideo: video("soap-hero.mp4", VID.soapHero),
     heroPoster: asset("soap.png", IMG.soap),
     hero: "Silicone soap moulds with crisp edges.",
@@ -97,8 +97,8 @@ export const materialsContent = {
 
   concrete: {
     label: "Concrete",
-    seoTitle: "Concrete Moulds — Silicone Planter Moulds India | Saancha",
-    seoDesc: "Custom and ready-made two-part silicone moulds for concrete planters, trays and homeware, made in Delhi. Handles undercuts and depth. No minimum order.",
+    seoTitle: "Silicone Concrete & Planter Moulds India | Saancha",
+    seoDesc: "Buy silicone moulds for concrete planters, coasters, trays and diyas online in India. Made in Delhi, handles undercuts and depth, no minimum order. Ships pan-India.",
     heroVideo: video("concrete-hero.mp4", VID.concreteHero),
     heroPoster: asset("concrete.png", IMG.concrete),
     hero: "Concrete moulds for planters & homeware.",
@@ -131,8 +131,8 @@ export const materialsContent = {
 
   resin: {
     label: "Resin",
-    seoTitle: "Resin Moulds — Silicone Resin Art Moulds India | Saancha",
-    seoDesc: "Custom and ready-made high-detail silicone resin moulds, made in Delhi. Coasters, jewellery, paperweights, faceted gems. Glass-smooth finish, no minimum order.",
+    seoTitle: "Silicone Resin Art Moulds Online India | Saancha",
+    seoDesc: "Buy high-detail silicone resin moulds online in India, made in Delhi. Coasters, jewellery, paperweights and gems, glass-smooth finish, no minimum order. Ships pan-India.",
     heroVideo: video("resin-hero.mp4", VID.resinHero),
     heroPoster: asset("resin.png", IMG.resin),
     hero: "Silicone resin moulds, detail you see through.",

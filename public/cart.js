@@ -24,6 +24,12 @@
       if (found) found.qty = Math.min(999, (found.qty || 0) + q);
       else items.push({ slug: item.slug, name: item.name, sku: item.sku || '', price: Number(item.price) || 0, img: item.img || '', delivery: Number(item.delivery) || 0, qty: q });
       write(items);
+      try {
+        if (typeof window.gtag === 'function') window.gtag('event', 'add_to_cart', {
+          currency: 'INR', value: (Number(item.price) || 0) * q,
+          items: [{ item_id: item.slug, item_name: item.name, price: Number(item.price) || 0, quantity: q }],
+        });
+      } catch (e) {}
     },
     setQty(slug, qty) {
       const items = read(); const it = items.find(i => i.slug === slug);
