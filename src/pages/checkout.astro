@@ -5,13 +5,22 @@ import Nav from '../components/Nav.astro';
 import Footer from '../components/Footer.astro';
 import { getUser } from '../lib/supabase.js';
 import { razorpayConfigured } from '../lib/razorpay.js';
+import { site } from '../data/site.js';
 
 const user = await getUser(Astro.cookies);
 const prefillName = user?.user_metadata?.full_name || '';
 const prefillEmail = user?.email || '';
 const payEnabled = razorpayConfigured();
+const logo = `${site.domain}/logo.png`;
 
 const states = ['Andhra Pradesh','Arunachal Pradesh','Assam','Bihar','Chhattisgarh','Delhi','Goa','Gujarat','Haryana','Himachal Pradesh','Jammu and Kashmir','Jharkhand','Karnataka','Kerala','Madhya Pradesh','Maharashtra','Manipur','Meghalaya','Mizoram','Nagaland','Odisha','Punjab','Rajasthan','Sikkim','Tamil Nadu','Telangana','Tripura','Uttar Pradesh','Uttarakhand','West Bengal','Andaman and Nicobar Islands','Chandigarh','Dadra and Nagar Haveli and Daman and Diu','Ladakh','Lakshadweep','Puducherry'];
+
+// popular netbanking banks (Razorpay bank codes)
+const banks = [
+  ['HDFC','HDFC Bank'],['ICIC','ICICI Bank'],['SBIN','State Bank of India'],['UTIB','Axis Bank'],
+  ['KKBK','Kotak Mahindra Bank'],['YESB','Yes Bank'],['PUNB_R','Punjab National Bank'],
+  ['BARB_R','Bank of Baroda'],['IDFB','IDFC First Bank'],['INDB','IndusInd Bank'],['IBKL','IDBI Bank'],['CNRB','Canara Bank'],
+];
 ---
 <Base title="Checkout — Saancha" description="Securely checkout your Saancha silicone casting moulds. Enter your delivery address and pay online. Made in Delhi, GST invoice included." robots="noindex, nofollow">
   <Nav slot="nav" />
@@ -20,28 +29,87 @@ const states = ['Andhra Pradesh','Arunachal Pradesh','Assam','Bihar','Chhattisga
       <h1>Checkout</h1>
       {!payEnabled && <p class="co-warn">Online payment is not enabled yet. Please check back shortly or enquire on WhatsApp.</p>}
       <div class="co-grid">
-        <section class="co-form">
-          <h2 class="mono">Delivery address</h2>
-          <form id="coForm" autocomplete="on">
-            <div class="field"><label class="mono" for="c-name">Full name</label><input id="c-name" name="name" type="text" value={prefillName} required /></div>
-            <div class="two">
-              <div class="field"><label class="mono" for="c-email">Email</label><input id="c-email" name="email" type="email" value={prefillEmail} required /></div>
-              <div class="field"><label class="mono" for="c-phone">Phone</label><input id="c-phone" name="phone" type="tel" inputmode="numeric" required /></div>
+        <div class="co-left">
+          <!-- STEP 1: address -->
+          <section class="co-form" id="addrStep">
+            <h2 class="mono">Delivery address</h2>
+            <form id="coForm" autocomplete="on">
+              <div class="field"><label class="mono" for="c-name">Full name</label><input id="c-name" name="name" type="text" value={prefillName} required /></div>
+              <div class="two">
+                <div class="field"><label class="mono" for="c-email">Email</label><input id="c-email" name="email" type="email" value={prefillEmail} required /></div>
+                <div class="field"><label class="mono" for="c-phone">Phone</label><input id="c-phone" name="phone" type="tel" inputmode="numeric" required /></div>
+              </div>
+              <div class="field"><label class="mono" for="c-line1">Address line 1</label><input id="c-line1" name="line1" type="text" required /></div>
+              <div class="field"><label class="mono" for="c-line2">Address line 2 (optional)</label><input id="c-line2" name="line2" type="text" /></div>
+              <div class="two">
+                <div class="field"><label class="mono" for="c-city">City</label><input id="c-city" name="city" type="text" required /></div>
+                <div class="field"><label class="mono" for="c-pincode">Pincode</label><input id="c-pincode" name="pincode" type="text" inputmode="numeric" maxlength="6" required /></div>
+              </div>
+              <div class="field"><label class="mono" for="c-state">State</label>
+                <select id="c-state" name="state" required>
+                  <option value="">Select state</option>
+                  {states.map(s => <option value={s}>{s}</option>)}
+                </select>
+              </div>
+            </form>
+          </section>
+
+          <!-- STEP 2: payment (custom, on-page) -->
+          <section class="co-pay" id="payStep" hidden>
+            <div class="pay-head">
+              <h2 class="mono">Payment</h2>
+              <button type="button" id="editAddr" class="linkbtn">Edit address</button>
             </div>
-            <div class="field"><label class="mono" for="c-line1">Address line 1</label><input id="c-line1" name="line1" type="text" required /></div>
-            <div class="field"><label class="mono" for="c-line2">Address line 2 (optional)</label><input id="c-line2" name="line2" type="text" /></div>
-            <div class="two">
-              <div class="field"><label class="mono" for="c-city">City</label><input id="c-city" name="city" type="text" required /></div>
-              <div class="field"><label class="mono" for="c-pincode">Pincode</label><input id="c-pincode" name="pincode" type="text" inputmode="numeric" maxlength="6" required /></div>
+            <p class="pay-ship mono" id="payShip"></p>
+
+            <div class="pm-tabs">
+              <button type="button" class="pm-tab active" data-method="upi"><span>UPI</span></button>
+              <button type="button" class="pm-tab" data-method="card"><span>Card</span></button>
+              <button type="button" class="pm-tab" data-method="netbanking"><span>Netbanking</span></button>
             </div>
-            <div class="field"><label class="mono" for="c-state">State</label>
-              <select id="c-state" name="state" required>
-                <option value="">Select state</option>
-                {states.map(s => <option value={s}>{s}</option>)}
-              </select>
+
+            <div class="pm-body">
+              <!-- UPI -->
+              <div class="pm-panel" id="pm-upi">
+                <label class="mono" for="upiVpa">Your UPI ID</label>
+                <input id="upiVpa" type="text" placeholder="yourname@bank" autocomplete="off" />
+                <button type="button" class="btn pm-pay" data-pay="upi">Pay <span class="pm-amt"></span></button>
+                <p class="pm-hint mono">We send a request to your UPI app (GPay, PhonePe, Paytm). Open the app and approve it.</p>
+              </div>
+              <!-- Card -->
+              <div class="pm-panel" id="pm-card" hidden>
+                <label class="mono" for="cardNum">Card number</label>
+                <input id="cardNum" type="text" inputmode="numeric" maxlength="19" placeholder="1234 5678 9012 3456" autocomplete="cc-number" />
+                <div class="two">
+                  <div><label class="mono" for="cardExp">Expiry (MM/YY)</label><input id="cardExp" type="text" inputmode="numeric" maxlength="5" placeholder="MM/YY" autocomplete="cc-exp" /></div>
+                  <div><label class="mono" for="cardCvv">CVV</label><input id="cardCvv" type="password" inputmode="numeric" maxlength="4" placeholder="•••" autocomplete="cc-csc" /></div>
+                </div>
+                <label class="mono" for="cardName">Name on card</label>
+                <input id="cardName" type="text" placeholder="Name on card" autocomplete="cc-name" />
+                <button type="button" class="btn pm-pay" data-pay="card">Pay <span class="pm-amt"></span></button>
+                <p class="pm-hint mono">Your card details go straight to Razorpay over a secure connection. We never see or store them.</p>
+              </div>
+              <!-- Netbanking -->
+              <div class="pm-panel" id="pm-nb" hidden>
+                <label class="mono" for="nbBank">Choose your bank</label>
+                <select id="nbBank">
+                  <option value="">Select bank</option>
+                  {banks.map(([code,name]) => <option value={code}>{name}</option>)}
+                </select>
+                <button type="button" class="btn pm-pay" data-pay="netbanking">Pay <span class="pm-amt"></span></button>
+                <p class="pm-hint mono">You will be taken to your bank's secure page to approve.</p>
+              </div>
             </div>
-          </form>
-        </section>
+
+            <button type="button" id="moreOptions" class="linkbtn more">More payment options (wallets, QR)</button>
+
+            <div id="payWait" class="pay-wait" hidden>
+              <span class="spinner"></span>
+              <p id="payWaitText">Waiting for your approval…</p>
+            </div>
+            <p id="payMsg" class="co-msg" hidden></p>
+          </section>
+        </div>
 
         <aside class="co-sum">
           <h2 class="mono">Order summary</h2>
@@ -49,10 +117,10 @@ const states = ['Andhra Pradesh','Arunachal Pradesh','Assam','Bihar','Chhattisga
           <div class="co-line"><span>Subtotal</span><span id="coSub">—</span></div>
           <div class="co-line"><span>Delivery</span><span id="coDel">—</span></div>
           <div class="co-tot"><span>Total</span><span id="coTot">—</span></div>
-          <p class="co-gst mono" id="coGst"></p>
-          <button id="payBtn" class="btn" type="button" disabled={!payEnabled}>Pay securely</button>
+          <p class="co-gst mono">GST included in price. Full breakup on your invoice.</p>
+          <button id="payBtn" class="btn" type="button" disabled={!payEnabled}>Continue to payment</button>
           <p id="coMsg" class="co-msg" hidden></p>
-          <p class="co-trust mono">Payments by Razorpay · UPI / Card / Netbanking · GST invoice included</p>
+          <p class="co-trust mono">Secure payments by Razorpay · UPI / Card / Netbanking · GST invoice</p>
         </aside>
       </div>
     </div>
@@ -65,7 +133,7 @@ const states = ['Andhra Pradesh','Arunachal Pradesh','Assam','Bihar','Chhattisga
     .co-warn{background:rgba(200,150,62,.12);border:1px solid var(--amber,#c8963e);padding:12px 16px;border-radius:10px;margin:0 0 20px}
     .co-grid{display:grid;grid-template-columns:1fr 360px;gap:40px;align-items:start;margin-top:24px}
     @media(max-width:820px){.co-grid{grid-template-columns:1fr}}
-    .co-form h2,.co-sum h2{font-size:13px;letter-spacing:.1em;text-transform:uppercase;opacity:.6;margin:0 0 16px}
+    .co-form h2,.co-sum h2,.co-pay h2{font-size:13px;letter-spacing:.1em;text-transform:uppercase;opacity:.6;margin:0 0 16px}
     .field{margin-bottom:16px;display:flex;flex-direction:column;gap:6px}
     .field label{font-size:12px;opacity:.7}
     .field input,.field select{padding:12px 14px;border:1px solid rgba(128,128,128,.4);border-radius:9px;background:transparent;color:inherit;font-size:15px;font-family:inherit}
@@ -81,27 +149,53 @@ const states = ['Andhra Pradesh','Arunachal Pradesh','Assam','Bihar','Chhattisga
     #payBtn:disabled{opacity:.5;cursor:not-allowed}
     .co-msg{margin:12px 0 0;font-size:13px;color:#c0564e}
     .co-trust{font-size:11px;opacity:.55;margin:14px 0 0;text-align:center}
+
+    /* payment step */
+    .pay-head{display:flex;align-items:center;justify-content:space-between}
+    .pay-ship{font-size:12px;opacity:.6;margin:0 0 18px}
+    .linkbtn{background:none;border:0;color:var(--amber,#c8963e);cursor:pointer;font-size:13px;font-family:inherit;padding:0}
+    .linkbtn.more{display:block;margin:18px auto 0;text-align:center}
+    .pm-tabs{display:flex;gap:8px;margin-bottom:20px}
+    .pm-tab{flex:1;padding:12px;border:1px solid rgba(128,128,128,.35);border-radius:10px;background:transparent;color:inherit;cursor:pointer;font:inherit;font-size:14px;transition:.2s}
+    .pm-tab.active{border-color:var(--amber,#c8963e);background:rgba(200,150,62,.1);color:var(--amber,#c8963e)}
+    .pm-panel{display:flex;flex-direction:column;gap:10px}
+    .pm-panel label{font-size:12px;opacity:.7}
+    .pm-panel input,.pm-panel select{padding:13px 14px;border:1px solid rgba(128,128,128,.4);border-radius:9px;background:transparent;color:inherit;font-size:15px;font-family:inherit;width:100%}
+    .pm-panel select{appearance:none}
+    .pm-panel .two{gap:12px}
+    .pm-pay{margin-top:8px;cursor:pointer}
+    .pm-hint{font-size:11px;opacity:.55;margin:4px 0 0;line-height:1.5}
+    .pay-wait{display:flex;align-items:center;gap:12px;margin-top:18px;padding:14px;border:1px solid rgba(200,150,62,.4);border-radius:10px;background:rgba(200,150,62,.08)}
+    .pay-wait p{margin:0;font-size:13px}
+    .spinner{width:20px;height:20px;border:2px solid rgba(128,128,128,.3);border-top-color:var(--amber,#c8963e);border-radius:50%;animation:spin .8s linear infinite;flex:none}
+    @keyframes spin{to{transform:rotate(360deg)}}
   </style>
 
   <script src="https://checkout.razorpay.com/v1/checkout.js" is:inline></script>
-  <script is:inline define:vars={{ payEnabled }}>
+  <script is:inline define:vars={{ payEnabled, logo }}>
     (function(){
       const inr = n => '₹'+Math.round(Number(n)||0).toLocaleString('en-IN');
       const $ = id => document.getElementById(id);
-      const msg = (t)=>{ const m=$('coMsg'); if(!m)return; m.textContent=t; m.hidden=!t; };
+      const msg = (t, el='coMsg')=>{ const m=$(el); if(!m)return; m.textContent=t||''; m.hidden=!t; };
+      let order = null;   // { keyId, razorpayOrderId, amount, orderNo, prefill, breakdown }
+      let ship = null;    // address
+      let items = null;   // cart snapshot
+      let rzp = null;     // Razorpay instance for custom checkout
+      let busy = false;
 
       function renderSummary(){
         const C = window.SaanchaCart; if(!C) return;
-        const items = C.get();
-        if(!items.length){ location.href='/cart'; return; }
-        $('coItems').innerHTML = items.map(i=>`<div class="ci"><span>${i.name} <small>× ${i.qty}</small></span><span>${inr(i.price*i.qty)}</span></div>`).join('');
+        const it = C.get();
+        if(!it.length){ location.href='/cart'; return; }
+        $('coItems').innerHTML = it.map(i=>`<div class="ci"><span>${i.name} <small>× ${i.qty}</small></span><span>${inr(i.price*i.qty)}</span></div>`).join('');
         const sub=C.subtotal(), del=C.deliveryTotal();
         $('coSub').textContent=inr(sub);
         $('coDel').textContent= del?inr(del):'Free';
         $('coTot').textContent=inr(sub+del);
       }
+      window.renderCartPage = renderSummary;
 
-      // prefill address from last time (saved locally on this device)
+      // prefill saved address
       try{
         const saved = JSON.parse(localStorage.getItem('saancha_addr')||'null');
         if(saved){ for(const k of ['name','email','phone','line1','line2','city','state','pincode']){ const el=$('c-'+k); if(el && !el.value && saved[k]) el.value=saved[k]; } }
@@ -119,55 +213,147 @@ const states = ['Andhra Pradesh','Arunachal Pradesh','Assam','Bihar','Chhattisga
         return '';
       }
 
-      async function pay(){
+      // STEP 1 -> create order, reveal payment panel
+      async function continueToPayment(){
         if(!payEnabled){ msg('Online payment is not enabled yet.'); return; }
-        const C = window.SaanchaCart; const items = C.get();
+        const C = window.SaanchaCart; items = C.get();
         if(!items.length){ location.href='/cart'; return; }
-        const ship = collect();
+        ship = collect();
         const err = valid(ship);
         if(err){ msg(err); return; }
         try{ localStorage.setItem('saancha_addr', JSON.stringify(ship)); }catch(e){}
 
         const btn=$('payBtn'); btn.disabled=true; btn.textContent='Starting…'; msg('');
-        let data;
         try{
           const res = await fetch('/api/create-order',{method:'POST',headers:{'Content-Type':'application/json'},
             body:JSON.stringify({ items: items.map(i=>({slug:i.slug,qty:i.qty})), shipping: ship })});
-          data = await res.json();
-          if(!res.ok || !data.ok){ throw new Error(data.error||'Could not start payment.'); }
-        }catch(e){ msg(e.message||'Could not start payment.'); btn.disabled=false; btn.textContent='Pay securely'; return; }
+          order = await res.json();
+          if(!res.ok || !order.ok){ throw new Error(order.error||'Could not start payment.'); }
+        }catch(e){ msg(e.message||'Could not start payment.'); btn.disabled=false; btn.textContent='Continue to payment'; return; }
 
-        const options = {
-          key: data.keyId,
-          amount: data.amount,
-          currency: 'INR',
-          name: 'Saancha',
-          description: 'Order '+data.orderNo,
-          order_id: data.razorpayOrderId,
-          prefill: data.prefill,
-          theme: { color: '#c8963e' },
-          handler: async function(resp){
-            msg(''); btn.textContent='Confirming…';
-            try{
-              const v = await fetch('/api/verify-payment',{method:'POST',headers:{'Content-Type':'application/json'},
-                body:JSON.stringify(resp)});
-              const vd = await v.json();
-              if(!v.ok || !vd.ok) throw new Error(vd.error||'Verification failed.');
-              try{ sessionStorage.setItem('saancha_last_order', JSON.stringify({
-                orderNo: vd.orderNo, paymentId: resp.razorpay_payment_id,
-                breakdown: data.breakdown, items: items, ship: ship })); }catch(e){}
-              C.clear();
-              location.href = '/order-confirmation?o='+encodeURIComponent(vd.orderNo);
-            }catch(e){ msg(e.message||'Payment verification failed. If money was deducted, contact us with your payment id.'); btn.disabled=false; btn.textContent='Pay securely'; }
-          },
-          modal: { ondismiss: function(){ btn.disabled=false; btn.textContent='Pay securely'; msg('Payment cancelled.'); } }
-        };
-        try{ const rz = new Razorpay(options); rz.open(); }
-        catch(e){ msg('Could not open payment window.'); btn.disabled=false; btn.textContent='Pay securely'; }
+        // build the custom-checkout Razorpay instance + bind events once
+        rzp = new Razorpay({ key: order.keyId });
+        rzp.on('payment.success', onPaySuccess);
+        rzp.on('payment.error', onPayError);
+
+        // reveal payment panel
+        $('addrStep').hidden = true;
+        $('payStep').hidden = false;
+        $('payShip').textContent = 'Delivering to ' + ship.name + ', ' + ship.city + ' ' + ship.pincode;
+        document.querySelectorAll('.pm-amt').forEach(s => s.textContent = inr(order.amount/100));
+        btn.textContent = 'Continue to payment';
+        window.scrollTo({ top: 0, behavior: 'smooth' });
       }
 
-      window.renderCartPage = renderSummary; // keep summary live if cart changes
-      function init(){ renderSummary(); const b=$('payBtn'); if(b) b.addEventListener('click', pay); }
+      function base(){
+        return { amount: order.amount, currency:'INR', order_id: order.razorpayOrderId,
+                 email: ship.email, contact: ship.phone };
+      }
+      function wait(on, text){
+        $('payWait').hidden = !on;
+        if(text) $('payWaitText').textContent = text;
+      }
+
+      async function onPaySuccess(resp){
+        busy = true; wait(true, 'Confirming your payment…'); msg('', 'payMsg');
+        try{
+          const v = await fetch('/api/verify-payment',{method:'POST',headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({ razorpay_payment_id: resp.razorpay_payment_id, razorpay_order_id: resp.razorpay_order_id, razorpay_signature: resp.razorpay_signature })});
+          const vd = await v.json();
+          if(!v.ok || !vd.ok) throw new Error(vd.error||'Verification failed.');
+          try{ sessionStorage.setItem('saancha_last_order', JSON.stringify({
+            orderNo: vd.orderNo, paymentId: resp.razorpay_payment_id,
+            breakdown: order.breakdown, items: items, ship: ship })); }catch(e){}
+          window.SaanchaCart.clear();
+          location.href = '/order-confirmation?o='+encodeURIComponent(vd.orderNo);
+        }catch(e){
+          wait(false); busy=false;
+          msg(e.message||'Payment verification failed. If money was deducted, contact us with your payment id.', 'payMsg');
+        }
+      }
+      function onPayError(resp){
+        busy=false; wait(false);
+        const d = (resp && resp.error && resp.error.description) || 'Payment failed or was cancelled. Please try again.';
+        msg(d, 'payMsg');
+      }
+
+      // method tab switching
+      document.querySelectorAll('.pm-tab').forEach(tab=>{
+        tab.addEventListener('click', ()=>{
+          document.querySelectorAll('.pm-tab').forEach(t=>t.classList.remove('active'));
+          tab.classList.add('active');
+          const m = tab.dataset.method;
+          $('pm-upi').hidden = m!=='upi';
+          $('pm-card').hidden = m!=='card';
+          $('pm-nb').hidden = m!=='netbanking';
+          msg('', 'payMsg');
+        });
+      });
+
+      // pay buttons
+      document.querySelectorAll('.pm-pay').forEach(btn=>{
+        btn.addEventListener('click', ()=>{
+          if(busy || !rzp || !order) return;
+          msg('', 'payMsg');
+          const method = btn.dataset.pay;
+          try{
+            if(method==='upi'){
+              const vpa = ($('upiVpa').value||'').trim();
+              if(!/^[\w.\-]{2,}@[a-zA-Z]{2,}$/.test(vpa)){ msg('Enter a valid UPI ID like name@bank.', 'payMsg'); return; }
+              wait(true, 'Check your UPI app and approve the payment request…');
+              rzp.createPayment(Object.assign(base(), { method:'upi', vpa: vpa, upi:{ flow:'collect' } }));
+            } else if(method==='card'){
+              const num=($('cardNum').value||'').replace(/\s|-/g,'');
+              const exp=($('cardExp').value||'').trim();
+              const cvv=($('cardCvv').value||'').trim();
+              const nm=($('cardName').value||'').trim();
+              const m2=exp.match(/^(\d{2})\s*\/\s*(\d{2})$/);
+              if(num.length<12){ msg('Enter a valid card number.', 'payMsg'); return; }
+              if(!m2){ msg('Enter expiry as MM/YY.', 'payMsg'); return; }
+              if(cvv.length<3){ msg('Enter the CVV.', 'payMsg'); return; }
+              if(!nm){ msg('Enter the name on the card.', 'payMsg'); return; }
+              wait(true, 'Securing your card payment…');
+              rzp.createPayment(Object.assign(base(), {
+                method:'card', 'card[name]':nm, 'card[number]':num,
+                'card[expiry_month]':m2[1], 'card[expiry_year]':m2[2], 'card[cvv]':cvv
+              }));
+            } else if(method==='netbanking'){
+              const bank=$('nbBank').value;
+              if(!bank){ msg('Please select your bank.', 'payMsg'); return; }
+              wait(true, 'Taking you to your bank…');
+              rzp.createPayment(Object.assign(base(), { method:'netbanking', bank:bank }));
+            }
+          }catch(e){
+            wait(false);
+            msg('Could not start this payment method. Try "More payment options".', 'payMsg');
+          }
+        });
+      });
+
+      // fallback: the standard branded Razorpay popup (wallets, QR, anything above fails)
+      function openPopup(){
+        if(!order) return;
+        const options = {
+          key: order.keyId, amount: order.amount, currency:'INR',
+          name:'Saancha', description:'Order '+order.orderNo, image: logo,
+          order_id: order.razorpayOrderId, prefill: order.prefill,
+          theme:{ color:'#c8963e' },
+          handler: onPaySuccess,
+          modal:{ ondismiss: function(){ wait(false); } }
+        };
+        try{ const p = new Razorpay(options); p.on('payment.failed', onPayError); p.open(); }
+        catch(e){ msg('Could not open payment options.', 'payMsg'); }
+      }
+
+      function init(){
+        renderSummary();
+        const b=$('payBtn'); if(b) b.addEventListener('click', continueToPayment);
+        const e=$('editAddr'); if(e) e.addEventListener('click', ()=>{ $('payStep').hidden=true; $('addrStep').hidden=false; wait(false); msg('','payMsg'); });
+        const mo=$('moreOptions'); if(mo) mo.addEventListener('click', openPopup);
+        // format card number with spaces
+        const cn=$('cardNum'); if(cn) cn.addEventListener('input', ()=>{ let v=cn.value.replace(/\D/g,'').slice(0,16); cn.value=v.replace(/(.{4})/g,'$1 ').trim(); });
+        const ce=$('cardExp'); if(ce) ce.addEventListener('input', ()=>{ let v=ce.value.replace(/\D/g,'').slice(0,4); ce.value = v.length>2 ? v.slice(0,2)+'/'+v.slice(2) : v; });
+      }
       if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', init); else init();
     })();
   </script>
