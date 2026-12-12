@@ -50,7 +50,7 @@ if (Astro.request.method==='POST') {
   // image order comes from hidden field "img_order" = comma list of slot indices (drag-reorder)
   // each slot: existing image at that index (keep) OR a new uploaded file "img<idx>"
   const orderRaw = str(f,'img_order');
-  const order = orderRaw ? orderRaw.split(',').map(x=>parseInt(x)).filter(n=>!isNaN(n)) : [0,1,2,3];
+  const order = orderRaw ? orderRaw.split(',').map(x=>parseInt(x)).filter(n=>!isNaN(n)) : [0,1,2,3,4];
   const altFor=(idx)=> str(f,'alt'+idx);
   const built=[];
   for(const idx of order){
@@ -105,9 +105,9 @@ const edit=(products||[]).find(p=>p.id===Astro.url.searchParams.get('edit'));
 
  <div class="prod-images" id="prodImages">
    <label style="margin-bottom:8px;display:block">Product photos — drag to reorder. First = main photo. Square auto-crop.</label>
-   <input type="hidden" name="img_order" id="imgOrder" value="0,1,2,3"/>
+   <input type="hidden" name="img_order" id="imgOrder" value="0,1,2,3,4"/>
    <div class="prod-img-row" id="imgRow">
-     {[0,1,2,3].map(i=>{ const im=edit?.images?.[i]; const url=typeof im==='string'?im:im?.url; const alt=typeof im==='object'?(im?.alt||''):''; return (
+     {[0,1,2,3,4].map(i=>{ const im=edit?.images?.[i]; const url=typeof im==='string'?im:im?.url; const alt=typeof im==='object'?(im?.alt||''):''; return (
        <div class="prod-img-slot" draggable="true" data-idx={i}>
          <div class="drag-handle mono">⠿ drag</div>
          {url && <img src={url} alt={alt||`Photo ${i+1}`} />}
