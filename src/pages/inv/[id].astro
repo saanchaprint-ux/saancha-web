@@ -1,0 +1,109 @@
+---
+export const prerender = false;
+import Base from '../../layouts/Base.astro';
+import { supabaseAdmin } from '../../lib/admin.js';
+import { gstBreakup, sameState } from '../../lib/gst.js';
+import { rupeesInWords } from '../../lib/words.js';
+import { site } from '../../data/site.js';
+
+const { id } = Astro.params;
+let v = null, cfg = {};
+try {
+  const sb = supabaseAdmin();
+  const { data } = await sb.from('doc_invoices').select('*').eq('id', id).maybeSingle();
+  v = data;
+  const { data: s } = await sb.from('settings').select('key,value').in('key', ['gstin', 'company_name', 'company_address', 'company_state']);
+  cfg = Object.fromEntries((s || []).map(r => [r.key, r.value]));
+} catch (e) { v = null; }
+if (!v) return Astro.redirect('/', 302);
+
+const inr = (n) => '₹' + (Number(n) || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const items = (Array.isArray(v.items) ? v.items : []).map(i => ({ ...i, qty: Number(i.qty) || 1, rate: Number(i.rate) || 0, amount: (Number(i.qty) || 1) * (Number(i.rate) || 0) }));
+const grand = items.reduce((s, i) => s + i.amount, 0);
+const rate = Number(v.gst_pct) || 18;
+const intra = sameState(cfg.company_state || 'Delhi', v.buyer_state);
+const gb = gstBreakup(grand, rate, intra);
+const dt = new Date(v.inv_date || v.created_at || Date.now()).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+---
+<Base title={`Invoice ${v.inv_no || ''} — Saancha`} description="Saancha tax invoice." robots="noindex">
+  <main class="inv">
+    <div class="inv-sheet">
+      <div class="inv-head">
+        <div>
+          <h1>{cfg.company_name || site.name}</h1>
+          <p class="mono">{cfg.company_address || site.city}</p>
+          {cfg.gstin && <p class="mono">GSTIN: {cfg.gstin}</p>}
+          <p class="mono">{site.email}</p>
+        </div>
+        <div class="inv-meta">
+          <h2>TAX INVOICE</h2>
+          <p><b>Invoice:</b> {v.inv_no}</p>
+          <p><b>Date:</b> {dt}</p>
+        </div>
+      </div>
+
+      <div class="inv-to">
+        <span class="mono lbl">Bill to</span>
+        <p><b>{v.to_name}</b><br/>
+        {v.to_address && <>{v.to_address}<br/></>}
+        {[v.to_phone, v.to_email].filter(Boolean).join(' · ')}
+        {v.to_gstin && <><br/>GSTIN: {v.to_gstin}</>}</p>
+      </div>
+
+      <table class="inv-tbl">
+        <thead><tr><th>Item</th><th>HSN</th><th class="r">Qty</th><th class="r">Rate</th><th class="r">Amount</th></tr></thead>
+        <tbody>
+          {items.map(i => (
+            <tr><td>{i.description}</td><td class="mono tiny">{i.hsn || ''}</td><td class="r">{i.qty}</td><td class="r">{inr(i.rate)}</td><td class="r">{inr(i.amount)}</td></tr>
+          ))}
+        </tbody>
+      </table>
+
+      <div class="inv-sum">
+        <div class="r"><span>Total (incl. GST)</span><span>{inr(grand)}</span></div>
+        <div class="r sep"><span>Taxable value</span><span>{inr(gb.taxable)}</span></div>
+        {intra ? (<>
+          <div class="r"><span>CGST @ {rate / 2}%</span><span>{inr(gb.cgst)}</span></div>
+          <div class="r"><span>SGST @ {rate / 2}%</span><span>{inr(gb.sgst)}</span></div>
+        </>) : (
+          <div class="r"><span>IGST @ {rate}%</span><span>{inr(gb.igst)}</span></div>
+        )}
+        <div class="r grand"><span>Grand total</span><span>{inr(grand)}</span></div>
+      </div>
+
+      <p class="words mono">Amount in words: {rupeesInWords(grand)}.</p>
+      {v.notes && <p class="inv-notes">{v.notes}</p>}
+      <p class="inv-note mono">Prices are inclusive of GST. Computer-generated tax invoice.{!cfg.gstin && ' (Add your GSTIN in admin settings to show it here.)'}</p>
+      <button class="inv-print" onclick="window.print()">Print / Save as PDF</button>
+    </div>
+  </main>
+
+  <style>
+    body{background:#f4f4f2}
+    .inv{padding:40px 16px;display:flex;justify-content:center}
+    .inv-sheet{background:#fff;color:#1a1a1a;width:100%;max-width:760px;padding:48px;border-radius:12px;box-shadow:0 10px 40px rgba(0,0,0,.08)}
+    .inv-head{display:flex;justify-content:space-between;gap:20px;border-bottom:2px solid #1a1a1a;padding-bottom:20px}
+    .inv-head h1{margin:0 0 6px;font-size:26px}
+    .inv-head p{margin:2px 0;font-size:12px;color:#555}
+    .inv-meta{text-align:right}
+    .inv-meta h2{margin:0 0 8px;font-size:15px;letter-spacing:.15em;color:#c8963e}
+    .inv-meta p{margin:2px 0;font-size:13px}
+    .tiny{font-size:10px;color:#888}
+    .inv-to{margin:22px 0}
+    .inv-to .lbl{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#999}
+    .inv-to p{margin:6px 0 0;font-size:13px;line-height:1.6}
+    .inv-tbl{width:100%;border-collapse:collapse;margin:18px 0}
+    .inv-tbl th,.inv-tbl td{padding:10px 8px;border-bottom:1px solid #eee;font-size:13px;text-align:left}
+    .inv-tbl th{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#999}
+    .inv-tbl .r{text-align:right}
+    .inv-sum{margin-left:auto;max-width:320px}
+    .inv-sum .r{display:flex;justify-content:space-between;padding:5px 0;font-size:13px;color:#444}
+    .inv-sum .sep{border-top:1px solid #eee;margin-top:6px;padding-top:10px}
+    .inv-sum .grand{border-top:2px solid #1a1a1a;margin-top:8px;padding-top:10px;font-size:17px;font-weight:700;color:#1a1a1a}
+    .words{font-size:12px;color:#555;margin:18px 0 0}
+    .inv-notes{font-size:12px;color:#555;margin:10px 0 0}
+    .inv-note{font-size:11px;color:#999;margin:14px 0 0}
+    .inv-print{margin-top:20px;background:#1a1a1a;color:#fff;border:0;padding:12px 22px;border-radius:8px;cursor:pointer;font-size:14px}
+    @media print{body{background:#fff}.inv{padding:0}.inv-sheet{box-shadow:none;max-width:none;border-radius:0;padding:0}.inv-print{display:none}}
+  </style>
+</Base>

@@ -1,0 +1,121 @@
+---
+export const prerender = false;
+import Base from '../../layouts/Base.astro';
+import { isAdmin, supabaseAdmin } from '../../lib/admin.js';
+if (!isAdmin(Astro.cookies)) return Astro.redirect('/admin/login');
+const sb = supabaseAdmin();
+let notice = '';
+let newId = '';
+const str = (f, k) => String(f.get(k) || '').trim();
+
+const DEFAULT_INTRO = 'Thank you for sharing your requirements with Saancha. We are pleased to submit the quotation below for your project.';
+const DEFAULT_TERMS = [
+  "Work will proceed to the next stage only after the client's approval of the previous stage.",
+  'Any change in design, dimensions or specifications after approval may involve additional charges and affect the schedule.',
+  'Production will commence after receipt of the advance payment and confirmation of requirements.',
+  'Shipping and transportation charges are not included and are payable before dispatch.',
+  'Applicable GST or other statutory taxes, if any, will be charged extra unless stated otherwise.',
+  'This quotation is valid for 15 days from the quotation date.',
+].join('\n');
+
+if (Astro.request.method === 'POST') {
+  const f = await Astro.request.formData();
+  const action = str(f, 'action');
+  if (action === 'delete') {
+    await sb.from('quotations').delete().eq('id', str(f, 'id'));
+    notice = 'Quotation deleted.';
+  } else {
+    const items = [];
+    for (let i = 0; i < 12; i++) { const d = str(f, `item_desc_${i}`), a = str(f, `item_amt_${i}`); if (d) items.push({ description: d, amount: Number(a) || 0 }); }
+    const designs = [];
+    for (let i = 0; i < 14; i++) { const t = str(f, `design_theme_${i}`), s = str(f, `design_size_${i}`); if (t) designs.push({ theme: t, size: s }); }
+    const scope = [];
+    for (let i = 0; i < 6; i++) { const l = str(f, `scope_label_${i}`), v = str(f, `scope_val_${i}`); if (l) scope.push({ label: l, value: v }); }
+    const terms = str(f, 'terms').split('\n').map(x => x.trim()).filter(Boolean);
+    if (!str(f, 'client_name') || !items.length) {
+      notice = 'Error: Client name and at least one cost line are required.';
+    } else {
+      const { count } = await sb.from('quotations').select('id', { count: 'exact', head: true });
+      const quote_no = 'SQ-' + String((count || 0) + 1).padStart(4, '0');
+      const row = {
+        quote_no,
+        client_name: str(f, 'client_name'),
+        project: str(f, 'project'),
+        quote_date: str(f, 'quote_date') || new Date().toISOString().slice(0, 10),
+        intro: str(f, 'intro') || DEFAULT_INTRO,
+        scope, designs, items, terms,
+        discount_pct: Number(str(f, 'discount_pct')) || 0,
+        advance_pct: Number(str(f, 'advance_pct')) || 60,
+        notes: str(f, 'notes'),
+      };
+      const { data, error } = await sb.from('quotations').insert(row).select('id').maybeSingle();
+      if (error) { console.error('[quotation]', error.message); notice = 'Error: could not save. Run db/phase-docs.sql first.'; }
+      else { newId = data.id; notice = `Saved ${quote_no}.`; }
+    }
+  }
+}
+
+const { data: list } = await sb.from('quotations').select('id,quote_no,client_name,project,created_at').order('created_at', { ascending: false }).limit(50);
+---
+<Base title="Quotation generator — Saancha Studio" robots="noindex"><main class="admin"><div class="wrap">
+  <div class="admin-head"><div><span class="kicker">Saancha Studio</span><h1>Quotation generator</h1></div><a class="btn ghost" href="/admin">Dashboard</a></div>
+  <nav class="admin-nav"><a href="/admin/studio" style="border-color:#e9a65e;color:#e9a65e">✦ Visual Studio</a><a href="/admin">Orders</a><a href="/admin/quotation" class="on">Quotation</a><a href="/admin/invoice">Invoice</a><a href="/admin/products">Products</a><a href="/admin/settings">Settings</a></nav>
+
+  {notice && <p class={notice.startsWith('Error') ? 'err' : 'ok'}>{notice}{newId && <> &nbsp;<a href={`/quote/${newId}`} target="_blank" rel="noopener" style="color:#e9a65e">Open quotation ↗</a></>}</p>}
+
+  <section class="admin-card">
+    <h2>New quotation</h2>
+    <form method="POST" class="admin-form">
+      <div class="ag">
+        <label>Client name<input name="client_name" required placeholder="Merina"/></label>
+        <label>Project<input name="project" placeholder="Development of 10 Unique Silicone Moulds"/></label>
+        <label>Date<input name="quote_date" type="date" value={new Date().toISOString().slice(0,10)}/></label>
+      </div>
+      <label>Intro line<textarea name="intro" rows="2" placeholder={DEFAULT_INTRO}></textarea></label>
+
+      <h3 class="qh">Project scope (optional)</h3>
+      {[0,1,2,3,4,5].map(i => (
+        <div class="ag2"><input name={`scope_label_${i}`} placeholder="e.g. Quantity"/><input name={`scope_val_${i}`} placeholder="e.g. 10 unique moulds"/></div>
+      ))}
+
+      <h3 class="qh">Design list (optional)</h3>
+      {[0,1,2,3,4,5,6,7,8,9,10,11,12,13].map(i => (
+        <div class="ag2"><input name={`design_theme_${i}`} placeholder={`Design ${i+1} theme`}/><input name={`design_size_${i}`} placeholder="Size e.g. 5 × 8 in"/></div>
+      ))}
+
+      <h3 class="qh">Cost breakdown (required)</h3>
+      {[0,1,2,3,4,5,6,7,8,9,10,11].map(i => (
+        <div class="ag2"><input name={`item_desc_${i}`} placeholder={i===0?'e.g. 3D Designing - all 10 designs':'Description'}/><input name={`item_amt_${i}`} type="number" step="0.01" placeholder="Amount (INR)"/></div>
+      ))}
+
+      <div class="ag">
+        <label>Discount %<input name="discount_pct" type="number" step="0.01" value="0"/></label>
+        <label>Advance %<input name="advance_pct" type="number" step="1" value="60"/></label>
+      </div>
+
+      <label>Terms &amp; conditions (one per line)<textarea name="terms" rows="7">{DEFAULT_TERMS}</textarea></label>
+      <label>Notes (optional)<textarea name="notes" rows="2" placeholder="Anything extra for this client"></textarea></label>
+
+      <button class="btn" type="submit">Generate quotation</button>
+    </form>
+  </section>
+
+  <section class="admin-card">
+    <h2>Saved quotations ({list?.length || 0})</h2>
+    {(list || []).map(q => (
+      <div class="blk-item">
+        <div><b>{q.quote_no} · {q.client_name}</b><span>{q.project} · {new Date(q.created_at).toLocaleDateString('en-IN')}</span></div>
+        <div class="blk-item-actions">
+          <a class="mini-btn" href={`/quote/${q.id}`} target="_blank" rel="noopener">Open ↗</a>
+          <form method="POST" onsubmit="return confirm('Delete this quotation?')"><input type="hidden" name="action" value="delete"/><input type="hidden" name="id" value={q.id}/><button class="mini-btn danger">Delete</button></form>
+        </div>
+      </div>
+    ))}
+  </section>
+</div></main></Base>
+
+<style>
+  .qh{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#e9a65e;margin:22px 0 8px}
+  .ag2{display:grid;grid-template-columns:2fr 1fr;gap:10px;margin-bottom:8px}
+  .ag2 input{padding:10px 12px;border:1px solid #3a342c;border-radius:8px;background:#141210;color:#eee;font:inherit}
+</style>

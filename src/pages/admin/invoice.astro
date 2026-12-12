@@ -1,0 +1,93 @@
+---
+export const prerender = false;
+import Base from '../../layouts/Base.astro';
+import { isAdmin, supabaseAdmin } from '../../lib/admin.js';
+if (!isAdmin(Astro.cookies)) return Astro.redirect('/admin/login');
+const sb = supabaseAdmin();
+let notice = '', newId = '';
+const str = (f, k) => String(f.get(k) || '').trim();
+
+if (Astro.request.method === 'POST') {
+  const f = await Astro.request.formData();
+  if (str(f, 'action') === 'delete') {
+    await sb.from('doc_invoices').delete().eq('id', str(f, 'id'));
+    notice = 'Invoice deleted.';
+  } else {
+    const items = [];
+    for (let i = 0; i < 12; i++) {
+      const d = str(f, `desc_${i}`); if (!d) continue;
+      items.push({ description: d, hsn: str(f, `hsn_${i}`), qty: Number(str(f, `qty_${i}`)) || 1, rate: Number(str(f, `rate_${i}`)) || 0 });
+    }
+    if (!str(f, 'to_name') || !items.length) { notice = 'Error: customer name and at least one item are required.'; }
+    else {
+      const { count } = await sb.from('doc_invoices').select('id', { count: 'exact', head: true });
+      const inv_no = 'INV-' + String((count || 0) + 1).padStart(4, '0');
+      const row = {
+        inv_no, to_name: str(f, 'to_name'), to_address: str(f, 'to_address'), to_phone: str(f, 'to_phone'),
+        to_email: str(f, 'to_email'), to_gstin: str(f, 'to_gstin'), buyer_state: str(f, 'buyer_state'),
+        gst_pct: Number(str(f, 'gst_pct')) || 18, inv_date: str(f, 'inv_date') || new Date().toISOString().slice(0, 10),
+        items, notes: str(f, 'notes'),
+      };
+      const { data, error } = await sb.from('doc_invoices').insert(row).select('id').maybeSingle();
+      if (error) { console.error('[invoice]', error.message); notice = 'Error: could not save. Run db/phase-docs.sql first.'; }
+      else { newId = data.id; notice = `Saved ${inv_no}.`; }
+    }
+  }
+}
+const { data: list } = await sb.from('doc_invoices').select('id,inv_no,to_name,created_at').order('created_at', { ascending: false }).limit(50);
+const states = ['Delhi','Haryana','Uttar Pradesh','Punjab','Rajasthan','Maharashtra','Gujarat','Karnataka','Tamil Nadu','Telangana','West Bengal','Bihar','Madhya Pradesh','Kerala','Other'];
+---
+<Base title="Invoice generator — Saancha Studio" robots="noindex"><main class="admin"><div class="wrap">
+  <div class="admin-head"><div><span class="kicker">Saancha Studio</span><h1>Invoice generator</h1></div><a class="btn ghost" href="/admin">Dashboard</a></div>
+  <nav class="admin-nav"><a href="/admin/studio" style="border-color:#e9a65e;color:#e9a65e">✦ Visual Studio</a><a href="/admin">Orders</a><a href="/admin/quotation">Quotation</a><a href="/admin/invoice" class="on">Invoice</a><a href="/admin/products">Products</a><a href="/admin/settings">Settings</a></nav>
+
+  {notice && <p class={notice.startsWith('Error') ? 'err' : 'ok'}>{notice}{newId && <> &nbsp;<a href={`/inv/${newId}`} target="_blank" rel="noopener" style="color:#e9a65e">Open invoice ↗</a></>}</p>}
+  <p class="shop-helper">Prices are <strong>GST-inclusive</strong> (the tax is broken out on the invoice, not added on top). Company name, address and GSTIN come from <a href="/admin/promo" style="color:#eaaa65">Promo → Store &amp; GST</a>.</p>
+
+  <section class="admin-card">
+    <h2>New invoice</h2>
+    <form method="POST" class="admin-form">
+      <div class="ag">
+        <label>Customer name<input name="to_name" required/></label>
+        <label>Phone<input name="to_phone"/></label>
+        <label>Email<input name="to_email" type="email"/></label>
+      </div>
+      <label>Billing address<textarea name="to_address" rows="2"></textarea></label>
+      <div class="ag">
+        <label>Customer GSTIN (optional)<input name="to_gstin"/></label>
+        <label>Buyer state<select name="buyer_state">{states.map(s => <option>{s}</option>)}</select></label>
+        <label>GST %<input name="gst_pct" type="number" step="0.01" value="18"/></label>
+        <label>Invoice date<input name="inv_date" type="date" value={new Date().toISOString().slice(0,10)}/></label>
+      </div>
+
+      <h3 class="qh">Items (rate is GST-inclusive per unit)</h3>
+      <div class="ag4 head"><span>Description</span><span>HSN</span><span>Qty</span><span>Rate (incl.)</span></div>
+      {[0,1,2,3,4,5,6,7,8,9,10,11].map(i => (
+        <div class="ag4"><input name={`desc_${i}`} placeholder={i===0?'Item description':''}/><input name={`hsn_${i}`} placeholder="HSN"/><input name={`qty_${i}`} type="number" step="1" placeholder="1"/><input name={`rate_${i}`} type="number" step="0.01" placeholder="0.00"/></div>
+      ))}
+
+      <label>Notes (optional)<textarea name="notes" rows="2"></textarea></label>
+      <button class="btn" type="submit">Generate invoice</button>
+    </form>
+  </section>
+
+  <section class="admin-card">
+    <h2>Saved invoices ({list?.length || 0})</h2>
+    {(list || []).map(v => (
+      <div class="blk-item">
+        <div><b>{v.inv_no} · {v.to_name}</b><span>{new Date(v.created_at).toLocaleDateString('en-IN')}</span></div>
+        <div class="blk-item-actions">
+          <a class="mini-btn" href={`/inv/${v.id}`} target="_blank" rel="noopener">Open ↗</a>
+          <form method="POST" onsubmit="return confirm('Delete this invoice?')"><input type="hidden" name="action" value="delete"/><input type="hidden" name="id" value={v.id}/><button class="mini-btn danger">Delete</button></form>
+        </div>
+      </div>
+    ))}
+  </section>
+</div></main></Base>
+
+<style>
+  .qh{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#e9a65e;margin:22px 0 8px}
+  .ag4{display:grid;grid-template-columns:3fr 1fr 0.7fr 1.2fr;gap:8px;margin-bottom:7px}
+  .ag4.head{font-size:11px;color:#9a8f80;text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px}
+  .ag4 input{padding:9px 11px;border:1px solid #3a342c;border-radius:8px;background:#141210;color:#eee;font:inherit}
+</style>
