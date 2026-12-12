@@ -3,6 +3,7 @@
 export const prerender = false;
 import { supabaseAdmin } from '../../lib/admin.js';
 import { verifyPaymentSignature } from '../../lib/razorpay.js';
+import { sendOrderEmails } from '../../lib/email.js';
 
 const J = (obj, status = 200) =>
   new Response(JSON.stringify(obj), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
@@ -50,6 +51,14 @@ export async function POST({ request }) {
         }, { onConflict: 'email' });
       }
     } catch (e) { console.error('[verify] guest', e.message); }
+
+    // send order emails (customer + owner), once per order
+    try {
+      if (!order.emailed) {
+        const sent = await sendOrderEmails({ ...order, razorpay_payment_id, payment_status: 'paid' });
+        if (sent) await sb.from('orders').update({ emailed: true }).eq('razorpay_order_id', razorpay_order_id);
+      }
+    } catch (e) { console.error('[verify] email', e.message); }
   }
 
   return J({ ok: true, orderNo: order.order_no });

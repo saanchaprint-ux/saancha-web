@@ -4,6 +4,7 @@
 export const prerender = false;
 import { supabaseAdmin } from '../../lib/admin.js';
 import { verifyWebhookSignature } from '../../lib/razorpay.js';
+import { sendOrderEmails } from '../../lib/email.js';
 
 export async function POST({ request }) {
   const raw = await request.text();
@@ -24,13 +25,20 @@ export async function POST({ request }) {
     if (orderId && (event === 'payment.captured' || event === 'order.paid')) {
       const sb = supabaseAdmin();
       const { data: order } = await sb.from('orders')
-        .select('razorpay_order_id,payment_status').eq('razorpay_order_id', orderId).maybeSingle();
+        .select('*').eq('razorpay_order_id', orderId).maybeSingle();
       if (order && order.payment_status !== 'paid') {
         await sb.from('orders').update({
           payment_status: 'paid',
           razorpay_payment_id: paymentId,
           status: 'confirmed',
         }).eq('razorpay_order_id', orderId);
+      }
+      // send emails if not already sent (covers customers who closed the browser)
+      if (order && !order.emailed) {
+        try {
+          const sent = await sendOrderEmails({ ...order, razorpay_payment_id: order.razorpay_payment_id || paymentId, payment_status: 'paid' });
+          if (sent) await sb.from('orders').update({ emailed: true }).eq('razorpay_order_id', orderId);
+        } catch (e) { console.error('[webhook] email', e.message); }
       }
     }
   } catch (e) {
